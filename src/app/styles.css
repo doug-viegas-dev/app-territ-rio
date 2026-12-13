@@ -319,7 +319,7 @@ textarea.entrada { padding: 12px 14px; min-height: 96px; align-items: flex-start
 .lista-simples li:first-child { border-top: 0; }
 
 /* ---------- reordenar ---------- */
-.linha-ordem { background: var(--superficie); border-radius: var(--raio); margin-bottom: 10px; box-shadow: var(--sombra); }
+.linha-ordem { touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; background: var(--superficie); border-radius: var(--raio); margin-bottom: 10px; box-shadow: var(--sombra); }
 .linha-ordem .principal { display: grid; grid-template-columns: 1fr; align-items: center; min-height: 64px; padding: 0 2px 0 2px; }
 .linha-ordem .alca, .linha-ordem .mov { width: 48px; height: 48px; display: grid; place-items: center; color: var(--texto-suave); }
 .linha-ordem .mov { border-radius: 12px; border: 1.5px solid var(--borda-forte); color: var(--cor-texto); width: 48px; height: 48px; justify-self: center; background: var(--cor-fundo); }

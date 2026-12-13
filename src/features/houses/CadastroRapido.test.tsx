@@ -34,6 +34,15 @@ describe('CadastroRapido', () => {
     expect(onAdicionada).toHaveBeenCalledWith({ rua: 'Rua das Acácias', numero: '232' })
   })
 
+  it('tocar em Adicionar não tira o foco do campo (o teclado não fecha antes do clique)', async () => {
+    const { user } = abrir()
+    await user.type(campo(), '232')
+    await user.pointer({ keys: '[MouseLeft>]', target: adicionar() })
+    expect(campo()).toHaveFocus()
+    await user.pointer({ keys: '[/MouseLeft]', target: adicionar() })
+    expect(criarCasa).toHaveBeenCalledTimes(1)
+  })
+
   it('Enter também adiciona', async () => {
     const { user } = abrir()
     await user.type(campo(), '233{Enter}')

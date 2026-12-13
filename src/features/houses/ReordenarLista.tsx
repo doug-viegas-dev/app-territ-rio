@@ -1,7 +1,7 @@
-import { closestCenter, DndContext, KeyboardSensor, PointerSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
+import { closestCenter, DndContext, KeyboardSensor, MouseSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Icone } from '@/app/icones'
 import type { Casa } from '@/domain/types'
 import { moverCasa } from '@/firebase/houses'
@@ -29,8 +29,10 @@ type LinhaProps = {
 function Linha({ casa, aberta, podeMudarDeRua, onAlternar, onMudarDeRua, onAdicionarDepois }: LinhaProps) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: casa.id })
   const rotulo = rotuloCasa(casa)
+  // referência estável: uma função nova a cada render zera e refaz o nó no meio do arraste
+  const ref = useCallback((el: HTMLDivElement | null) => { setNodeRef(el); setActivatorNodeRef(el) }, [setNodeRef, setActivatorNodeRef])
   return <div
-    ref={(el) => { setNodeRef(el); setActivatorNodeRef(el) }}
+    ref={ref}
     {...attributes}
     {...listeners}
     role={undefined}
@@ -71,7 +73,8 @@ export default function ReordenarLista({ casas, ruas, cartaoId, quadraId, onAdic
   const [abertaId, setAbertaId] = useState<string | null>(null)
   const [movendo, setMovendo] = useState<Casa | null>(null)
   const sensores = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    // mouse e toque separados: o PointerSensor disputa o gesto com a rolagem e o navegador o cancela no celular
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   )

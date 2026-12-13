@@ -46,7 +46,11 @@ export default function CadastroRapido({ rua, quadra, casas, cartaoId, onAdicion
         onChange={(e) => { setTexto(modo === 'numero' ? soDigitos(e.target.value) : e.target.value); setErro(null) }}
         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); adicionar() } }}
       />
-      <button type="button" className="btn primario medio auto" onClick={adicionar}><Icone nome="mais" className="ic ic-20" />Adicionar</button>
+      <button
+        type="button" className="btn primario medio auto" onClick={adicionar}
+        // não tira o foco do campo: sem isso o teclado fecha, a tela se ajusta e o toque se perde antes do clique
+        onPointerDown={(e) => e.preventDefault()} onMouseDown={(e) => e.preventDefault()}
+      ><Icone nome="mais" className="ic ic-20" />Adicionar</button>
     </div>
     {repetido && <div className="aviso" role="status"><Icone nome="info" /><p>Já existe um {texto.trim()} nesta rua. Pode salvar mesmo assim.</p></div>}
     {erro && <div className="aviso erro" role="alert"><Icone nome="aviso" /><p>{erro}</p></div>}
