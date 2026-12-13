@@ -11,6 +11,9 @@ import HistoricoCartaoPage from './HistoricoCartaoPage'
 
 vi.mock('@/firebase/auth', () => ({ entrarComGoogle: vi.fn(), sair: vi.fn(), observarUsuario: vi.fn() }))
 vi.mock('@/firebase/members', () => ({ observarMembro: vi.fn() }))
+// sem quadras: o bloco "Corrigir voltas" não aparece e tem teste próprio (VoltasAdmin.test.tsx)
+vi.mock('@/firebase/blocks', () => ({ observarQuadras: (_id: string, cb: (q: never[]) => void) => { cb([]); return () => {} } }))
+vi.mock('@/firebase/rodadas', () => ({ observarRodadas: vi.fn(), corrigirTotalDeVoltas: vi.fn(), excluirRodada: vi.fn() }))
 vi.mock('@/firebase/cards', () => ({ observarCartoes: vi.fn(), observarEventos: vi.fn(), editarEvento: vi.fn(), excluirEvento: vi.fn() }))
 
 const cartao = (id: string, numero: string, titulo: string): Cartao => ({ id, numero, titulo, estado: 'aberto', ciclo: 1, totalCasas: 0, resolvidas: 0, atualizadoEm: 0 })

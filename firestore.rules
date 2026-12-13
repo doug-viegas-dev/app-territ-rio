@@ -100,7 +100,8 @@ service cloud.firestore {
             || (ehAdmin()
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['encerradaPorUid', 'encerradaPorNome', 'encerradaEm'])
             && !('encerradaPorUid' in request.resource.data));
-          allow delete: if false;
+          // o administrador exclui uma volta (e as visitas dela) para corrigir um engano
+          allow delete: if ehAdmin();
         }
 
         match /houses/{houseId} {
@@ -120,7 +121,8 @@ service cloud.firestore {
               && request.resource.data.porUid == request.auth.uid
               && request.resource.data.status != null
               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'em', 'expiraEm', 'porUid', 'porNome']));
-            allow delete: if false;
+            // o administrador apaga as visitas de uma volta excluída
+            allow delete: if ehAdmin();
           }
         }
       }

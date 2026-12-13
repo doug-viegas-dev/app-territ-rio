@@ -7,6 +7,7 @@ import { useSessao } from '@/features/auth/AuthProvider'
 import { useCartoes } from '@/features/cards/useCartoes'
 import { observarEventos } from '@/firebase/cards'
 import { EditarEvento } from './EditarEvento'
+import VoltasAdmin from './VoltasAdmin'
 import { ExcluirEvento } from './ExcluirEvento'
 import { dataHora, diaEHora, iconeEvento, textoEvento, tituloEvento } from './textoEvento'
 
@@ -111,6 +112,7 @@ export default function HistoricoCartaoPage() {
           <p>Mostra quem abriu ou fechou o cartão e quando. Você pode corrigir a data e o nome, ou excluir um registro.</p>
         </div>
         {cartao && <h2 className="titulo-secao">Cartão {cartao.numero} · {cartao.titulo}</h2>}
+        {cartao && <VoltasAdmin key={`voltas-${cartaoId}`} cartao={cartao} />}
         <Eventos key={cartaoId} cartaoId={cartaoId} />
       </div>}
   </>

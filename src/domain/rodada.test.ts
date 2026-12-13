@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { contadoresDaQuadraSuspeitos, podeAbrirRodada, podeEncerrarRodada, podeFecharCartao, podeRegistrarNaCasa, podeRegistrarNaQuadra, proximoNumeroRodada, quadrasComRodadaAberta, quadrasParaVisitar, rodadaDeOutroDia, textoVoltasFeitas, voltasFeitas } from './rodada'
+import { contadoresDaQuadraSuspeitos, motivoTotalDeVoltasInvalido, podeAbrirRodada, podeExcluirRodada, ultimaVisitaDoCiclo, podeEncerrarRodada, podeFecharCartao, podeRegistrarNaCasa, podeRegistrarNaQuadra, proximoNumeroRodada, quadrasComRodadaAberta, quadrasParaVisitar, rodadaDeOutroDia, textoVoltasFeitas, voltasFeitas } from './rodada'
 
 const rodadaAtual = { id: 'r1', numero: 1, porNome: 'Ana', em: new Date(2026, 10, 8, 10).getTime() }
 
@@ -77,5 +77,34 @@ describe('voltas feitas', () => {
     expect(textoVoltasFeitas(0)).toBe('Nenhuma volta')
     expect(textoVoltasFeitas(1)).toBe('1 volta')
     expect(textoVoltasFeitas(4)).toBe('4 voltas')
+  })
+})
+
+describe('correção de voltas', () => {
+  it('valida o total digitado', () => {
+    expect(motivoTotalDeVoltasInvalido(0, {})).toBeNull()
+    expect(motivoTotalDeVoltasInvalido(3, {})).toBeNull()
+    expect(motivoTotalDeVoltasInvalido(Number.NaN, {})).toMatch(/inteiro/)
+    expect(motivoTotalDeVoltasInvalido(1.5, {})).toMatch(/inteiro/)
+    expect(motivoTotalDeVoltasInvalido(-1, {})).toMatch(/inteiro/)
+    expect(motivoTotalDeVoltasInvalido(100, {})).toMatch(/máximo/)
+  })
+  it('não deixa o total abaixo da volta aberta', () => {
+    expect(motivoTotalDeVoltasInvalido(1, { rodadaAtual: { ...rodadaAtual, numero: 2 } })).toMatch(/Encerre/)
+    expect(motivoTotalDeVoltasInvalido(2, { rodadaAtual: { ...rodadaAtual, numero: 2 } })).toBeNull()
+  })
+  it('só exclui volta encerrada e que não é a atual', () => {
+    expect(podeExcluirRodada({}, { id: 'r1', encerradaEm: 5 })).toBe(true)
+    expect(podeExcluirRodada({}, { id: 'r1' })).toBe(false)
+    expect(podeExcluirRodada({ rodadaAtual }, { id: 'r1', encerradaEm: 5 })).toBe(false)
+  })
+  it('a última visita do ciclo dá o status da casa e ignora observação, status antigo e outro ciclo', () => {
+    const v = (id: string, em: number, extra: object) => ({ id, em, porUid: 'u', porNome: 'Ana', ciclo: 2, ...extra })
+    const visitas = [
+      v('a', 10, { status: 'falado' }), v('b', 20, { status: 'carta' }), v('c', 30, { obs: 'só nota' }),
+      v('d', 40, { status: 'estudo' }), v('e', 50, { status: 'falado', ciclo: 1 }),
+    ]
+    expect(ultimaVisitaDoCiclo(visitas, 2)?.id).toBe('b')
+    expect(ultimaVisitaDoCiclo([], 2)).toBeUndefined()
   })
 })

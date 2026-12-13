@@ -7,8 +7,9 @@ import { connectFirestoreEmulator, doc, setDoc } from 'firebase/firestore'
 import { auth, db } from '@/firebase/app'
 import { abrirCartaoManual, criarCartao, observarCartao, observarEventos } from '@/firebase/cards'
 import { criarQuadra, observarQuadras } from '@/firebase/blocks'
-import { abrirRodada, encerrarRodada, observarRodadas } from '@/firebase/rodadas'
-import type { Cartao, EventoCartao, Quadra, Rodada } from '@/domain/types'
+import { abrirRodada, corrigirTotalDeVoltas, encerrarRodada, excluirRodada, observarRodadas } from '@/firebase/rodadas'
+import { criarCasa, observarCasas, observarVisitas, registrarVisita } from '@/firebase/houses'
+import type { Cartao, Casa, EventoCartao, Quadra, Rodada, Visita } from '@/domain/types'
 
 vi.hoisted(() => {
   Object.assign(import.meta.env, { VITE_FIREBASE_API_KEY: 'demo-key', VITE_FIREBASE_PROJECT_ID: 'demo-meu-territorio' })
@@ -130,5 +131,56 @@ describe('rodadas', () => {
     const c = await cenario()
     const lista = await proximo<EventoCartao[]>((cb) => observarEventos(c.cartaoId, cb, 1))
     expect(lista).toHaveLength(1)
+  })
+
+  it('corrigirTotalDeVoltas muda só o total da quadra e recusa abaixo da volta aberta', async () => {
+    const c = await cenario()
+    await abrirRodada(c.cartaoId, await quadraAtual(c.cartaoId, c.quadraId), admin)
+    const aberta = await quadraAtual(c.cartaoId, c.quadraId, (x) => !!x.rodadaAtual)
+    await expect(corrigirTotalDeVoltas(c.cartaoId, aberta, 0)).rejects.toThrow()
+    await corrigirTotalDeVoltas(c.cartaoId, aberta, 5)
+    const q = await quadraAtual(c.cartaoId, c.quadraId, (x) => x.rodadasTotal === 5)
+    expect(q.rodadaAtual?.numero).toBe(1)
+    expect((await rodadasDe(c.cartaoId, c.quadraId)).length).toBe(1)
+  })
+
+  it('excluirRodada apaga a volta e as visitas dela, e a casa volta ao resultado anterior', async () => {
+    const c = await cenario()
+    const cartao = await cartaoAtual(c.cartaoId)
+    const casaAtual = (pronto: (x: Casa) => boolean = () => true) =>
+      proximo<Casa[]>((cb) => observarCasas(c.cartaoId, c.quadraId, cb), (l) => l.length === 1 && pronto(l[0])).then((l) => l[0])
+    const visitasDe = (id: string, pronto: (l: Visita[]) => boolean) => proximo<Visita[]>((cb) => observarVisitas(c.cartaoId, c.quadraId, id, cb), pronto)
+    const registrar = async (rodada: { id: string; numero: number }, novoStatus: 'falado' | 'carta') =>
+      registrarVisita({ cartao, quadraId: c.quadraId, rodada: rodada.numero, rodadaId: rodada.id, casa: await casaAtual(), novoStatus, usuario: admin })
+
+    await abrirRodada(c.cartaoId, await quadraAtual(c.cartaoId, c.quadraId), admin)
+    const v1 = (await quadraAtual(c.cartaoId, c.quadraId, (x) => !!x.rodadaAtual)).rodadaAtual!
+    const casaId = await criarCasa(c.cartaoId, c.quadraId, { rua: 'Rua A', numero: '1' }, [])
+    await casaAtual()
+    await registrar(v1, 'falado')
+    await encerrarRodada(c.cartaoId, await quadraAtual(c.cartaoId, c.quadraId, (x) => !!x.rodadaAtual), admin)
+    await abrirRodada(c.cartaoId, await quadraAtual(c.cartaoId, c.quadraId, (x) => !x.rodadaAtual), admin)
+    const v2 = (await quadraAtual(c.cartaoId, c.quadraId, (x) => x.rodadaAtual?.numero === 2)).rodadaAtual!
+    await registrar(v2, 'carta')
+    await casaAtual((x) => x.status === 'carta')
+    await encerrarRodada(c.cartaoId, await quadraAtual(c.cartaoId, c.quadraId, (x) => x.rodadaAtual?.numero === 2), admin)
+
+    const rodadas = await rodadasDe(c.cartaoId, c.quadraId, (l) => l.length === 2 && l.every((r) => r.encerradaEm !== undefined))
+    const q = await quadraAtual(c.cartaoId, c.quadraId, (x) => !x.rodadaAtual)
+    await excluirRodada(await cartaoAtual(c.cartaoId), q, rodadas.find((r) => r.numero === 2) as Rodada)
+
+    expect((await rodadasDe(c.cartaoId, c.quadraId, (l) => l.length === 1))[0].numero).toBe(1)
+    expect((await visitasDe(casaId, (l) => l.length === 1))[0]).toMatchObject({ id: v1.id, status: 'falado' })
+    expect(await casaAtual((x) => x.status === 'falado')).toMatchObject({ status: 'falado' })
+    expect((await quadraAtual(c.cartaoId, c.quadraId)).rodadasTotal).toBe(2)
+  })
+
+  it('excluirRodada recusa a volta que ainda está aberta', async () => {
+    const c = await cenario()
+    await abrirRodada(c.cartaoId, await quadraAtual(c.cartaoId, c.quadraId), admin)
+    const q = await quadraAtual(c.cartaoId, c.quadraId, (x) => !!x.rodadaAtual)
+    const [r] = await rodadasDe(c.cartaoId, c.quadraId, (l) => l.length === 1)
+    await expect(excluirRodada(await cartaoAtual(c.cartaoId), q, r)).rejects.toThrow()
+    expect((await rodadasDe(c.cartaoId, c.quadraId)).length).toBe(1)
   })
 })

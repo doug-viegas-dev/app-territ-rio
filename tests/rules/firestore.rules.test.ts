@@ -211,6 +211,20 @@ describe('regras Firestore', () => {
     await assertFails(setDoc(doc(user('inactive@example.com', 'inactive'), 'cards/c1/blocks/b1/rodadas/r3'), { ...dados, abertaPorUid: 'inactive' }))
   })
 
+  it('só o administrador exclui uma volta e as visitas dela', async () => {
+    const volta = 'cards/c1/blocks/b1/rodadas/r1'
+    const visita = 'cards/c1/blocks/b1/houses/h1/visits/r1'
+    await env.withSecurityRulesDisabled(async (context) => {
+      const f = context.firestore()
+      await setDoc(doc(f, volta), { numero: 1, abertaPorUid: 'publisher', abertaPorNome: 'Publicador', abertaEm: 5 })
+      await setDoc(doc(f, visita), { status: 'falado', porUid: 'publisher', porNome: 'Publicador', ciclo: 1 })
+    })
+    await assertFails(deleteDoc(doc(publisherDb(), visita)))
+    await assertFails(deleteDoc(doc(publisherDb(), volta)))
+    await assertSucceeds(deleteDoc(doc(adminDb(), visita)))
+    await assertSucceeds(deleteDoc(doc(adminDb(), volta)))
+  })
+
   it('rodada só aceita preencher campos de encerramento no update', async () => {
     const ref = doc(publisherDb(), 'cards/c1/blocks/b1/rodadas/r1')
     await env.withSecurityRulesDisabled(async (context) => setDoc(doc(context.firestore(), 'cards/c1/blocks/b1/rodadas/r1'), { numero: 1, abertaPorUid: 'publisher', abertaPorNome: 'Publicador', abertaEm: 5 }))

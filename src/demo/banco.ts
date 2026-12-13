@@ -4,7 +4,7 @@ import { vencimentoDoRegistro } from '@/domain/historico'
 import { ordemEntre, ordemFim, ordenarCasas, precisaRenumerar } from '@/domain/ordem'
 import { bloqueioDaQuadra, bloqueiosDoCartao, ExclusaoBloqueada } from '@/domain/exclusao'
 import { renomearRuaNaLista } from '@/domain/ruas'
-import { podeAbrirRodada, podeEncerrarRodada, podeFecharCartao, proximoNumeroRodada } from '@/domain/rodada'
+import { motivoTotalDeVoltasInvalido, podeAbrirRodada, podeEncerrarRodada, podeExcluirRodada, podeFecharCartao, proximoNumeroRodada, ultimaVisitaDoCiclo } from '@/domain/rodada'
 import { contribuicao, deltaContadores } from '@/domain/status'
 import type { Campanha, Cartao, Casa, EventoCartao, Papel, Quadra, Rodada, Status, Visita } from '@/domain/types'
 import { MAPA_DEMO_URL } from './mapa'
@@ -414,6 +414,40 @@ export async function encerrarRodada(cartaoId: string, quadra: Quadra, usuario: 
   if (r) Object.assign(r, { encerradaPorUid: usuario.uid, encerradaPorNome: usuario.nome, encerradaEm: Date.now() })
   delete q.rodadaAtual
   registrarEvento(cartaoId, 'rodada', 'rodada_encerrada', usuario, { quadraId: q.id, quadraRotulo: q.rotulo, rodada: atual.numero })
+  mudou()
+}
+
+export async function corrigirTotalDeVoltas(cartaoId: string, quadra: Quadra, total: number): Promise<void> {
+  const q = quadraPorId(cartaoId, quadra.id)
+  const motivo = motivoTotalDeVoltasInvalido(total, q)
+  if (motivo) throw new Error(motivo)
+  q.rodadasTotal = total
+  mudou()
+}
+
+export async function excluirRodada(cartao: Cartao, quadra: Quadra, rodada: Rodada): Promise<void> {
+  const q = quadraPorId(cartao.id, quadra.id)
+  if (!podeExcluirRodada(q, rodada)) throw new Error('Só uma volta encerrada pode ser excluída')
+  const atual = cartaoPorId(cartao.id)
+  for (const casa of listaCasas(cartao.id, q.id)) {
+    const chave = `${cartao.id}/${q.id}/${casa.id}`
+    const todas = estado.visitas[chave] ?? []
+    const apagada = todas.find((v) => v.id === rodada.id)
+    if (!apagada) continue
+    const restantes = todas.filter((v) => v.id !== rodada.id)
+    estado.visitas[chave] = restantes
+    if (apagada.ciclo === atual.ciclo && !casa.naoVisitar) {
+      const anterior = ultimaVisitaDoCiclo(restantes, atual.ciclo)
+      casa.status = anterior?.status ?? 'pendente'
+      if (anterior) Object.assign(casa, { ultimaVisitaEm: anterior.em, ultimoPor: anterior.porNome })
+      else { delete casa.ultimaVisitaEm; delete casa.ultimoPor }
+    }
+  }
+  const chaveRodadas = chaveCasas(cartao.id, q.id)
+  estado.rodadas[chaveRodadas] = (estado.rodadas[chaveRodadas] ?? []).filter((r) => r.id !== rodada.id)
+  recontar(estado, cartao.id)
+  recontarQuadra(estado, cartao.id, q.id)
+  tocar(atual)
   mudou()
 }
 

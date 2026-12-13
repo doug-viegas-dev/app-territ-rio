@@ -1,4 +1,4 @@
-import type { Casa, Cartao, Quadra, RodadaAtual } from './types'
+import type { Casa, Cartao, Quadra, Rodada, RodadaAtual, Status, Visita } from './types'
 
 /** Quadra com contadores, mas com números impossíveis: pede "Recalcular contadores". `semContadores` é outro caso. */
 export function contadoresDaQuadraSuspeitos(q: Pick<Quadra, 'totalCasas' | 'faltam' | 'semContadores'>): boolean {
@@ -31,4 +31,24 @@ export function podeFecharCartao(qs: Pick<Quadra, 'rodadaAtual'>[]): boolean { r
 /** Some só a quadra com contagem confiável, sem casas faltando e sem rodada aberta. */
 export function quadrasParaVisitar<Q extends Pick<Quadra, 'totalCasas' | 'faltam' | 'semContadores' | 'rodadaAtual'>>(qs: Q[]): Q[] {
   return qs.filter((q) => q.semContadores || !!q.rodadaAtual || q.totalCasas === 0 || q.faltam > 0)
+}
+
+const LIMITE_VOLTAS = 99
+/** Total de voltas corrigido à mão: inteiro, sem passar do limite e sem ficar abaixo da volta que está aberta. Devolve o motivo da recusa, ou `null`. */
+export function motivoTotalDeVoltasInvalido(total: number, q: Pick<Quadra, 'rodadaAtual'>): string | null {
+  if (!Number.isInteger(total) || total < 0) return 'Digite um número inteiro, de 0 para cima.'
+  if (total > LIMITE_VOLTAS) return `O máximo é ${LIMITE_VOLTAS} voltas.`
+  const minimo = q.rodadaAtual?.numero ?? 0
+  if (total < minimo) return `A volta ${minimo} está aberta. Encerre-a antes de baixar o total.`
+  return null
+}
+/** Só volta encerrada pode ser excluída: a aberta ainda recebe visitas. */
+export function podeExcluirRodada(q: Pick<Quadra, 'rodadaAtual'>, r: Pick<Rodada, 'id' | 'encerradaEm'>): boolean {
+  return q.rodadaAtual?.id !== r.id && r.encerradaEm !== undefined
+}
+const STATUS_DE_CASA: Status[] = ['pendente', 'falado', 'sem_resposta', 'nao_em_casa', 'carta']
+/** Visita mais recente do ciclo com status atual (ignora observações e status antigos): é ela que dá o status da casa. */
+export function ultimaVisitaDoCiclo(visitas: Visita[], ciclo: number): (Visita & { status: Status }) | undefined {
+  const validas = visitas.filter((v): v is Visita & { status: Status } => v.ciclo === ciclo && v.status !== undefined && STATUS_DE_CASA.includes(v.status as Status))
+  return validas.sort((a, b) => b.em - a.em)[0]
 }
