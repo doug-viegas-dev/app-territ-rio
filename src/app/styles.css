@@ -320,8 +320,8 @@ textarea.entrada { padding: 12px 14px; min-height: 96px; align-items: flex-start
 
 /* ---------- reordenar ---------- */
 .linha-ordem { touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; background: var(--superficie); border-radius: var(--raio); margin-bottom: 10px; box-shadow: var(--sombra); }
-.linha-ordem .principal { display: grid; grid-template-columns: 1fr; align-items: center; min-height: 64px; padding: 0 2px 0 2px; }
-.linha-ordem .alca, .linha-ordem .mov { width: 48px; height: 48px; display: grid; place-items: center; color: var(--texto-suave); }
+.linha-ordem .principal { display: grid; grid-template-columns: 1fr 56px; align-items: center; min-height: 64px; padding: 0 2px 0 2px; }
+.linha-ordem .alca, .linha-ordem .mov { width: 56px; height: 56px; display: grid; place-items: center; color: var(--texto-suave); }
 .linha-ordem .mov { border-radius: 12px; border: 1.5px solid var(--borda-forte); color: var(--cor-texto); width: 48px; height: 48px; justify-self: center; background: var(--cor-fundo); }
 .linha-ordem .rotulo { font-weight: 600; font-size: 17px; line-height: 1.25; padding: 8px 4px; }
 .linha-ordem.aberta { box-shadow: inset 0 0 0 2px var(--cor-principal), var(--sombra); }

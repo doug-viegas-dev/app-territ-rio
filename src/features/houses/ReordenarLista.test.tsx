@@ -25,11 +25,11 @@ describe('ReordenarLista', () => {
   })
   afterEach(cleanup)
 
-  it('não há alça nem setas: a linha toda é arrastada', () => {
+  it('cada linha tem uma alça de arrastar e não há setas', () => {
     abrir()
-    expect(screen.queryAllByLabelText(/^Arrastar /)).toHaveLength(0)
+    expect(screen.getAllByLabelText(/^Arrastar /)).toHaveLength(3)
     expect(screen.queryAllByRole('button', { name: /^(Subir|Descer) / })).toHaveLength(0)
-    expect(screen.getByText(/Segure uma casa e arraste/)).toBeInTheDocument()
+    expect(screen.getByText(/Arraste pela alça/)).toBeInTheDocument()
   })
 
   it('agrupa por rua', () => {

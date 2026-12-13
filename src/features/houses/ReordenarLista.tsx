@@ -1,7 +1,7 @@
-import { closestCenter, DndContext, KeyboardSensor, MouseSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
+import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { useCallback, useState } from 'react'
+import { useState } from 'react'
 import { Icone } from '@/app/icones'
 import type { Casa } from '@/domain/types'
 import { moverCasa } from '@/firebase/houses'
@@ -29,19 +29,17 @@ type LinhaProps = {
 function Linha({ casa, aberta, podeMudarDeRua, onAlternar, onMudarDeRua, onAdicionarDepois }: LinhaProps) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: casa.id })
   const rotulo = rotuloCasa(casa)
-  // referência estável: uma função nova a cada render zera e refaz o nó no meio do arraste
-  const ref = useCallback((el: HTMLDivElement | null) => { setNodeRef(el); setActivatorNodeRef(el) }, [setNodeRef, setActivatorNodeRef])
   return <div
-    ref={ref}
-    {...attributes}
-    {...listeners}
-    role={undefined}
-    aria-roledescription="item que pode ser arrastado"
+    ref={setNodeRef}
     className={aberta ? 'linha-ordem aberta' : 'linha-ordem'}
     style={{ transform: CSS.Transform.toString(transform), transition, position: 'relative', zIndex: isDragging ? 2 : undefined, opacity: isDragging ? 0.85 : undefined }}
   >
     <div className="principal">
-      <button type="button" className="rotulo" aria-expanded={aberta} style={{ textAlign: 'left', background: 'none', border: 0, minHeight: 48, touchAction: 'manipulation' }} onClick={onAlternar}>{rotulo}</button>
+      <button type="button" className="rotulo" aria-expanded={aberta} style={{ textAlign: 'left', background: 'none', border: 0, minHeight: 48 }} onClick={onAlternar}>{rotulo}</button>
+      {/* só a alça arrasta (touch-action: none): o resto da linha continua rolando a lista com o dedo */}
+      <button type="button" className="alca" ref={setActivatorNodeRef} {...attributes} {...listeners} aria-label={`Arrastar ${rotulo}`} style={{ touchAction: 'none', background: 'none', border: 0 }}>
+        <Icone nome="alca" className="ic ic-28" />
+      </button>
     </div>
     {aberta && <div className="extra">
       {podeMudarDeRua && <button type="button" className="btn suave medio" onClick={onMudarDeRua}><Icone nome="mover" className="ic ic-20" />Mover para outra rua</button>}
@@ -73,9 +71,7 @@ export default function ReordenarLista({ casas, ruas, cartaoId, quadraId, onAdic
   const [abertaId, setAbertaId] = useState<string | null>(null)
   const [movendo, setMovendo] = useState<Casa | null>(null)
   const sensores = useSensors(
-    // mouse e toque separados: o PointerSensor disputa o gesto com a rolagem e o navegador o cancela no celular
-    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }),
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   )
 
@@ -113,7 +109,7 @@ export default function ReordenarLista({ casas, ruas, cartaoId, quadraId, onAdic
   return <>
     <div className="aviso" role="note">
       <Icone nome="info" />
-      <p>Segure uma casa e arraste para mudar a ordem. Os registros não mudam.</p>
+      <p>Arraste pela alça para mudar a ordem. Os registros não mudam.</p>
     </div>
     {grupos.map((g) => <div key={g.rua}>
       <h2 className="titulo-secao">{g.rua} <small>{g.casas.length} {g.casas.length === 1 ? 'casa' : 'casas'}</small></h2>

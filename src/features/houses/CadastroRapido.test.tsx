@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Casa, Quadra } from '@/domain/types'
@@ -41,6 +41,11 @@ describe('CadastroRapido', () => {
     expect(campo()).toHaveFocus()
     await user.pointer({ keys: '[/MouseLeft]', target: adicionar() })
     expect(criarCasa).toHaveBeenCalledTimes(1)
+  })
+
+  it('o mousedown do botão é cancelado (senão o foco sai do campo e o teclado fecha)', () => {
+    abrir()
+    expect(fireEvent.mouseDown(adicionar())).toBe(false)
   })
 
   it('Enter também adiciona', async () => {

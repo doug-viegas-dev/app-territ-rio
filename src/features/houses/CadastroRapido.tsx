@@ -48,8 +48,9 @@ export default function CadastroRapido({ rua, quadra, casas, cartaoId, onAdicion
       />
       <button
         type="button" className="btn primario medio auto" onClick={adicionar}
-        // não tira o foco do campo: sem isso o teclado fecha, a tela se ajusta e o toque se perde antes do clique
-        onPointerDown={(e) => e.preventDefault()} onMouseDown={(e) => e.preventDefault()}
+        // não tira o foco do campo: sem isso o teclado fecha, a tela se ajusta e o toque se perde antes do clique.
+        // (não cancelar o pointerdown: no Chrome isso suprime o mousedown e o foco sai do campo do mesmo jeito)
+        onMouseDown={(e) => e.preventDefault()}
       ><Icone nome="mais" className="ic ic-20" />Adicionar</button>
     </div>
     {repetido && <div className="aviso" role="status"><Icone nome="info" /><p>Já existe um {texto.trim()} nesta rua. Pode salvar mesmo assim.</p></div>}
