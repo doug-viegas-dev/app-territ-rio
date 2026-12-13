@@ -34,13 +34,14 @@ describe('CadastroRapido', () => {
     expect(onAdicionada).toHaveBeenCalledWith({ rua: 'Rua das Acácias', numero: '232' })
   })
 
-  it('tocar em Adicionar não tira o foco do campo (o teclado não fecha antes do clique)', async () => {
+  it('ao apertar Adicionar o campo mantém o foco até o clique, que então fecha o teclado', async () => {
     const { user } = abrir()
     await user.type(campo(), '232')
     await user.pointer({ keys: '[MouseLeft>]', target: adicionar() })
     expect(campo()).toHaveFocus()
     await user.pointer({ keys: '[/MouseLeft]', target: adicionar() })
     expect(criarCasa).toHaveBeenCalledTimes(1)
+    expect(campo()).not.toHaveFocus()
   })
 
   it('o mousedown do botão é cancelado (senão o foco sai do campo e o teclado fecha)', () => {
@@ -116,19 +117,17 @@ describe('CadastroRapido', () => {
     await vi.waitFor(() => expect(onErro).toHaveBeenCalled())
   })
 
-  it('foco volta ao campo depois de adicionar', async () => {
+  it('depois de adicionar o campo perde o foco (o teclado fecha)', async () => {
     const { user } = abrir()
     await user.type(campo(), '232')
     await user.click(adicionar())
-    expect(campo()).toHaveFocus()
+    expect(campo()).not.toHaveFocus()
+    expect(criarCasa).toHaveBeenCalledTimes(1)
   })
 
-  it('rola o campo de volta para a vista depois de adicionar (a lista cresce acima dele)', async () => {
-    const rolar = vi.fn()
-    HTMLElement.prototype.scrollIntoView = rolar
+  it('Enter também fecha o teclado depois de adicionar', async () => {
     const { user } = abrir()
-    await user.type(campo(), '232')
-    await user.click(adicionar())
-    await vi.waitFor(() => expect(rolar).toHaveBeenCalledWith({ block: 'center', behavior: 'smooth' }))
+    await user.type(campo(), '233{Enter}')
+    expect(campo()).not.toHaveFocus()
   })
 })
