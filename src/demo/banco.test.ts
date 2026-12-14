@@ -20,6 +20,14 @@ describe('banco de demonstração', () => {
     expect(cartoes.map((c) => c.estado)).toEqual(['aberto', 'aberto', 'fechado'])
   })
 
+  it('a visita semeada na volta aberta tem o id da volta', () => {
+    const cartao = ler<Cartao[]>(observarCartoes).find((c) => c.numero === '13') as Cartao
+    const [quadra] = ler<Quadra[]>((cb) => observarQuadras(cartao.id, cb))
+    const casa = ler<Casa[]>((cb) => observarCasas(cartao.id, quadra.id, cb)).find((c) => c.numero === '14') as Casa
+    const visitas = ler<Visita[]>((cb) => observarVisitas(cartao.id, quadra.id, casa.id, cb))
+    expect(visitas.map((v) => v.id)).toContain(quadra.rodadaAtual?.id)
+  })
+
   it('registrar visita atualiza a casa e o contador do cartão', async () => {
     const cartao = ler<Cartao[]>(observarCartoes).find((c) => c.numero === '12') as Cartao
     const [quadra] = ler((cb: (q: import('@/domain/types').Quadra[]) => void) => observarQuadras(cartao.id, cb))

@@ -64,6 +64,31 @@ describe('CasaPage', () => {
   })
   afterEach(cleanup)
 
+  const daVoltaAberta: Visita[] = [
+    { id: 'r2', status: 'nao_em_casa', em: Date.now(), porUid: 'u1', porNome: 'Maria S.', ciclo: 2, rodada: 2 },
+    { id: 'r1', status: 'falado', em: Date.now() - 86_400_000, porUid: 'u8', porNome: 'Ana P.', ciclo: 2, rodada: 1 },
+  ]
+
+  it('não mostra no histórico o resultado da volta aberta', () => {
+    preparar(casaComNumero, { visitas: daVoltaAberta })
+    renderPagina()
+    expect(screen.getAllByRole('listitem')).toHaveLength(1)
+    expect(screen.queryByText(/Volta 2/)).toBeNull()
+  })
+
+  it('mostra o resultado depois de encerrada a volta', () => {
+    preparar(casaComNumero, { visitas: daVoltaAberta, quadra: { ...quadra, rodadaAtual: undefined } })
+    renderPagina()
+    expect(screen.getAllByRole('listitem')).toHaveLength(2)
+    expect(screen.getByText(/Volta 2/)).toBeInTheDocument()
+  })
+
+  it('mostra observação mesmo com volta aberta', () => {
+    preparar(casaComNumero, { visitas: [{ id: 'o1', obs: 'voltar à tarde', em: Date.now(), porUid: 'u1', porNome: 'Maria S.', ciclo: 2 }] })
+    renderPagina()
+    expect(screen.getByText('voltar à tarde')).toBeInTheDocument()
+  })
+
   it('lista o histórico na ordem recebida, com nome, data e volta', () => {
     preparar(casaComNumero)
     renderPagina()

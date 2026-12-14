@@ -203,7 +203,8 @@ export default function CasaPage() {
       </div>
 
       <h2 className="titulo-secao divisor">Histórico</h2>
-      <HistoricoVisitas visitas={visitas} />
+      {/* O resultado da volta aberta só entra no histórico quando ela é encerrada; o id dessa visita é o da volta. */}
+      <HistoricoVisitas visitas={visitas.filter((v) => v.id !== quadra?.rodadaAtual?.id)} />
 
     </div>
 

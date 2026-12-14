@@ -65,7 +65,9 @@ function semear(): Estado {
     })
     const visitas: Visita[] = []
     if (status !== 'pendente') {
-      visitas.push({ id: novoId(), status, em, expiraEm: vencimentoDoRegistro(em), porUid: 'u-demo', porNome: por, ciclo, ...(extra.rodada !== undefined && { rodada: extra.rodada }) })
+      // resultado dado numa volta leva o id da volta, como no app
+      const idDaVolta = e.rodadas[`${cartaoId}/${quadraId}`].find((r) => r.numero === extra.rodada)?.id
+      visitas.push({ id: idDaVolta ?? novoId(), status, em, expiraEm: vencimentoDoRegistro(em), porUid: 'u-demo', porNome: por, ciclo, ...(extra.rodada !== undefined && { rodada: extra.rodada }) })
     }
     // observação: registro sem status, um pouco depois da visita
     if (extra.obs) visitas.push({ id: novoId(), obs: extra.obs, em: em + 60_000, expiraEm: vencimentoDoRegistro(em + 60_000), porUid: 'u-demo', porNome: por, ciclo })
