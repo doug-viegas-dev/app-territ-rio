@@ -24,10 +24,10 @@ Pedido do usuário na aprovação. Vale para o app, independentemente dos relat�
 
 1. **Histórico só ao finalizar a volta.** O resultado marcado numa volta aberta não aparece no histórico da casa. Ao encerrar a volta, aparece, com a data e a hora do registro. Observações continuam aparecendo na hora. Decisão de como fazer: a visita continua sendo gravada no toque, como hoje, e o histórico esconde a da volta aberta. Assim não mudam as regras de segurança nem o registro sem internet, e a hora exata é preservada.
 2. **Na tela da quadra**, durante a volta, a casa continua mostrando o que já foi marcado, para não ser visitada de novo.
-3. **Aba Trabalho na volta seguinte:** só as casas ainda não faladas desde que o cartão foi aberto. **Carta fica resolvida**, como hoje.
-4. **Abrir o cartão recomeça:** todas as casas voltam a Pendente e aparecem de novo em Trabalho, também depois de um fechamento simples (hoje só o "Fechar e reiniciar" faz isso). As marcas "Não visitar" e "Estudo" e o histórico ficam. Os contadores do cartão e das quadras são refeitos. A retomada de campanha continua restaurando o que estava guardado.
+3. **Aba Trabalho na volta seguinte:** só as casas ainda não faladas. **Carta fica resolvida.** É como o app já funciona.
+4. **Fechar e abrir de novo:** fica como hoje (confirmado pelo usuário). Depois de um fechamento simples, as resolvidas continuam fora da aba Trabalho; só "Fechar e reiniciar" faz todas voltarem.
 
-Custo: ao abrir, o app lê e regrava as casas do cartão que não estiverem Pendentes (no máximo uma leitura e uma gravação por casa). Abrir o cartão é pouco frequente.
+Portanto, a única mudança de comportamento é o item 1.
 
 ## Telas (organização "resumo primeiro, detalhes depois")
 
