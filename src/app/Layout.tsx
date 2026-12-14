@@ -11,7 +11,9 @@ export default function Layout() {
   const demo = useDemo()
   const { pathname } = useLocation()
   const comNav = pathname === '/' || pathname === '/admin'
-  return <CampanhaProvider><main className="app">
+  // só os relatórios usam a janela inteira no computador
+  const larga = pathname.startsWith('/admin/relatorios')
+  return <CampanhaProvider><main className={larga ? 'app larga' : 'app'}>
     {demo && <div className="demo-faixa" role="status">
       <p>Demonstração com dados fictícios. Nada é salvo.</p>
       <button type="button" onClick={sairDaDemo}>Sair</button>

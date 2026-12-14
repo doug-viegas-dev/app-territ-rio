@@ -431,3 +431,30 @@ html, body, #root { min-height: 100%; }
 .cadastro-rapido .atalhos { display: flex; gap: 8px; margin-top: 8px; }
 .cadastro-rapido .atalhos .btn { flex: 1; min-height: 48px; }
 .nova-rua-inline { margin: 12px 0 8px; border-style: dashed; min-height: 48px; }
+
+/* ---------- relatórios ---------- */
+.rel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.rel-menu { flex: none; margin: 12px var(--gutter) 0; }
+.rel-atualizar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 12px; }
+.rel-atualizar p { color: var(--texto-suave); }
+.rel-atualizar .btn { margin-left: auto; }
+.rel .btn:disabled { background: var(--cor-secundaria); border-color: var(--borda); color: var(--texto-suave); box-shadow: none; }
+.rel .btn.link:disabled { background: none; border-color: transparent; }
+.rel-periodo { margin-bottom: 14px; }
+.rel-periodo > * { cursor: pointer; }
+.rel-vazio { color: var(--texto-suave); margin: 4px 0 14px; }
+.rel-blocos { display: grid; gap: 12px; }
+.rel-bloco { display: grid; grid-template-columns: 1fr 24px; gap: 2px 12px; align-content: center; min-height: 88px; padding: 14px 16px; background: var(--superficie); border-radius: 22px; box-shadow: var(--sombra); }
+.rel-bloco > * { grid-column: 1; }
+.rel-bloco .chev { grid-column: 2; grid-row: 1 / span 3; align-self: center; color: var(--texto-suave); }
+.rel-bloco-titulo { color: var(--texto-suave); }
+.rel-bloco b { font-size: 20px; font-weight: 600; line-height: 1.3; }
+.rel-recalcular { display: block; margin: 16px auto 0; }
+@media (min-width: 920px) {
+  .app.larga { width: min(1100px, calc(100% - 48px)); max-width: none; height: calc(100dvh - 48px); }
+  .app.larga .rel { flex-direction: row; }
+  .app.larga .rel-menu { display: flex; flex-direction: column; align-self: flex-start; width: 200px; margin: 16px 0 0 16px; border-radius: 26px; }
+  .app.larga .rel-menu > * { justify-content: start; padding: 0 18px; }
+  .app.larga .rel > .rolagem { flex: 1; min-width: 0; }
+  .app.larga .rel-blocos { grid-template-columns: 1fr 1fr; }
+}

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { Icone } from '@/app/icones'
 import Topo from '@/app/Topo'
 import { useCampanha } from '@/features/campanha/CampanhaProvider'
@@ -38,6 +38,13 @@ export default function AdminPage() {
         <button type="button" className="btn secundario medio auto" style={{ marginBottom: 12 }} onClick={() => setCampanha(false)}><Icone nome="voltar" className="ic ic-20" />Voltar para Cartões</button>
         <CampanhaAdmin />
       </> : <>
+        <Link className="linha-quadra simples" to="/admin/relatorios">
+          <div>
+            <h3>Relatórios</h3>
+            <span style={{ color: 'var(--texto-suave)' }}>Horários, cartões e casas</span>
+          </div>
+          <Icone nome="chev" className="ic chev" />
+        </Link>
         <div className="segmento" style={{ marginBottom: 6 }} role="tablist" aria-label="Seções da administração">
           {ABAS.map((a) => <button key={a.id} type="button" role="tab" id={`aba-${a.id}`} aria-selected={aba === a.id} aria-controls="painel-admin" className={aba === a.id ? 'ativo' : ''} onClick={() => setAba(a.id)}>{a.rotulo}</button>)}
         </div>

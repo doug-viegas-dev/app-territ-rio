@@ -6,6 +6,8 @@ import CasaPage from '@/features/houses/CasaPage'
 import AdminPage from '@/features/admin/AdminPage'
 import CartaoAdminPage from '@/features/admin/CartaoAdminPage'
 import HistoricoCartaoPage from '@/features/admin/HistoricoCartaoPage'
+import RelatoriosLayout from '@/features/relatorios/RelatoriosLayout'
+import ResumoPage from '@/features/relatorios/ResumoPage'
 import QuadraPage from '@/features/houses/QuadraPage'
 import InstalarPage from '@/pwa/InstalarPage'
 import Layout from './Layout'
@@ -19,6 +21,9 @@ export default function AppRoutes() {
       <Route path="cartao/:cartaoId/quadra/:quadraId/casa/:casaId" element={<CasaPage />} />
       <Route path="instalar" element={<InstalarPage />} />
       <Route path="admin" element={<RequerMembro papel="admin"><AdminPage /></RequerMembro>} />
+      <Route path="admin/relatorios" element={<RequerMembro papel="admin"><RelatoriosLayout /></RequerMembro>}>
+        <Route index element={<ResumoPage />} />
+      </Route>
       <Route path="admin/cartao/:cartaoId" element={<RequerMembro papel="admin"><CartaoAdminPage /></RequerMembro>} />
       <Route path="admin/cartao/:cartaoId/historico" element={<RequerMembro papel="admin"><HistoricoCartaoPage /></RequerMembro>} />
     </Route>

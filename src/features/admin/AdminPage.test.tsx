@@ -36,6 +36,15 @@ describe('AdminPage', () => {
     expect(screen.getByRole('tab', { name: 'Membros' })).toHaveAttribute('aria-selected', 'true')
   })
 
+  it('a linha "Relatórios" aparece nas três abas', async () => {
+    render(<MemoryRouter><AdminPage /></MemoryRouter>)
+    const user = userEvent.setup()
+    for (const aba of ['Membros', 'Cartões', 'Histórico']) {
+      await user.click(screen.getByRole('tab', { name: aba }))
+      expect(screen.getByRole('link', { name: /^Relatórios/ })).toHaveAttribute('href', '/admin/relatorios')
+    }
+  })
+
   it('não existe mais a aba Ciclo', () => {
     render(<MemoryRouter><AdminPage /></MemoryRouter>)
     expect(screen.queryByRole('tab', { name: 'Ciclo' })).not.toBeInTheDocument()
