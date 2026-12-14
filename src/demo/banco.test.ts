@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Cartao, Casa, EventoCartao, Quadra, Rodada, Visita } from '@/domain/types'
 import { vencimentoDoRegistro } from '@/domain/historico'
 import { faltaVisitar } from '@/domain/status'
-import { observarMembros, removerMembro, salvarMembro, excluirQuadra, quadraTemCasas, removerRua, renomearRua, trocarOrdemDeQuadras, abrirCartaoManual, abrirRodada, criarCartao, atualizarCartao, cartaoTemCasas, excluirCartao, criarCasa, criarCasasEmFaixa, criarQuadra, encerrarRodada, excluirCasa, fecharCartaoManual, fecharEReiniciarCartao, marcarCasa, observarCartao, observarCartoes, observarCasas, observarEventos, observarQuadras, observarRodadas, observarVisitas, recalcularContadores, registrarVisita, reiniciarBanco, salvarObservacao } from './banco'
+import { observarMembros, removerMembro, salvarMembro, excluirQuadra, quadraTemCasas, removerRua, renomearRua, trocarOrdemDeQuadras, abrirCartaoManual, abrirRodada, criarCartao, atualizarCartao, cartaoTemCasas, excluirCartao, criarCasa, criarCasasEmFaixa, criarQuadra, encerrarRodada, excluirCasa, fecharCartaoManual, fecharEReiniciarCartao, marcarCasa, observarCartao, observarCartoes, observarCasas, observarEventos, observarQuadras, observarRodadas, observarVisitas, recalcularContadores, registrarVisita, reiniciarBanco, salvarObservacao, atualizarRelatorio, observarRelatorio } from './banco'
 
 const usuario = { uid: 'demo', nome: 'Visitante' }
 
@@ -612,5 +612,28 @@ describe('banco de demonstração: remover membro', () => {
     expect(ler<{ email: string }[]>(observarMembros).some((m) => m.email === 'zé@gmail.com')).toBe(true)
     await removerMembro('ZÉ@gmail.com')
     expect(ler<{ email: string }[]>(observarMembros).some((m) => m.email === 'zé@gmail.com')).toBe(false)
+  })
+})
+
+describe('relatórios na demonstração', () => {
+  beforeEach(reiniciarBanco)
+  const ler1 = () => ler<import('@/firebase/relatorios').Relatorio>((cb) => observarRelatorio(cb))
+
+  it('entrega um resumo por cartão, com resultados', () => {
+    const r = ler1()
+    const cartoes = ler<Cartao[]>(observarCartoes)
+    expect(r.resumos.map((x) => x.cartaoId).sort()).toEqual(cartoes.map((c) => c.id).sort())
+    for (const resumo of r.resumos) expect(Object.values(resumo.dados.casas).some((c) => Object.keys(c.resultados).length > 0)).toBe(true)
+  })
+
+  it('atualizar só muda a hora', async () => {
+    const antes = ler1()
+    vi.useFakeTimers()
+    vi.setSystemTime(Date.now() + 60_000)
+    await atualizarRelatorio({ uid: 'demo', nome: 'Visitante' })
+    vi.useRealTimers()
+    const depois = ler1()
+    expect(depois.atualizado?.em).toBeGreaterThan(antes.atualizado?.em as number)
+    expect(depois.resumos.map((x) => x.dados)).toEqual(antes.resumos.map((x) => x.dados))
   })
 })

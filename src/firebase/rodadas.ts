@@ -1,4 +1,4 @@
-import { collection, deleteField, doc, getDocsFromServer, orderBy, query, updateDoc, writeBatch } from 'firebase/firestore'
+import { collection, deleteDoc, deleteField, doc, getDocsFromServer, orderBy, query, updateDoc, writeBatch } from 'firebase/firestore'
 import { motivoTotalDeVoltasInvalido, podeAbrirRodada, podeEncerrarRodada, podeExcluirRodada, proximoNumeroRodada, ultimaVisitaDoCiclo } from '@/domain/rodada'
 import type { Cartao, Quadra, Rodada } from '@/domain/types'
 import { db } from './app'
@@ -93,6 +93,8 @@ export async function excluirRodada(cartao: Cartao, quadra: Quadra, rodada: Roda
   }
   lotes[lotes.length - 1].delete(doc(quadraRef, 'rodadas', rodada.id))
   for (const l of lotes) await l.commit()
+  // o resumo dos relatórios guarda o resultado desta volta: sai, para ser remontado na próxima atualização
+  await deleteDoc(doc(db, 'relatorios', cartao.id))
   // os contadores da quadra e do cartão dependem do status das casas: refaz tudo do servidor
   await recalcularContadores(cartao.id)
 }

@@ -6,6 +6,8 @@ import { bloqueioDaQuadra, bloqueiosDoCartao, ExclusaoBloqueada } from '@/domain
 import { renomearRuaNaLista } from '@/domain/ruas'
 import { motivoTotalDeVoltasInvalido, podeAbrirRodada, podeEncerrarRodada, podeExcluirRodada, podeFecharCartao, proximoNumeroRodada, ultimaVisitaDoCiclo } from '@/domain/rodada'
 import { contribuicao, deltaContadores } from '@/domain/status'
+import { juntarVisitas, montarDados } from '@/domain/relatorioResumo'
+import type { Relatorio } from '@/firebase/relatorios'
 import type { Campanha, Cartao, Casa, EventoCartao, Papel, Quadra, Rodada, Status, Visita } from '@/domain/types'
 import { MAPA_DEMO_URL } from './mapa'
 
@@ -195,6 +197,7 @@ const mudou = () => [...ouvintes].forEach((f) => f())
 export function reiniciarBanco(): void {
   campanha = null
   copia = null
+  relatorio = null
   estado = semear()
   mudou()
 }
@@ -746,5 +749,31 @@ export async function encerrarCampanha(d: { retomar: boolean }, usuario: Usuario
   aplicarCopia(retomar ? copia : null, !retomar, usuario)
   campanha = null
   copia = null
+  mudou()
+}
+
+// ---------- relatórios ----------
+
+/** Quem atualizou por último; antes disso, os dados de exemplo contam como atualizados ao entrar. */
+let relatorio: { em: number; porNome: string } | null = null
+
+function resumoDoCartao(c: Cartao, em: number) {
+  const quadras = estado.quadras[c.id] ?? []
+  const casas = quadras.flatMap((q) => listaCasas(c.id, q.id).map((x) => ({ ...x, quadraId: q.id })))
+  const visitas = quadras.flatMap((q) => listaCasas(c.id, q.id).flatMap((x) => (estado.visitas[`${c.id}/${q.id}/${x.id}`] ?? []).map((visita) => ({ casaId: x.id, visita }))))
+  return { cartaoId: c.id, atualizadoEm: em, cartaoAtualizadoEm: c.atualizadoEm, dados: juntarVisitas(montarDados(quadras, casas), visitas, Date.now()) }
+}
+
+export function observarRelatorio(cb: (r: Relatorio, semDados?: boolean) => void): () => void {
+  relatorio ??= { em: Date.now(), porNome: 'Visitante (demonstração)' }
+  return observar(() => {
+    const atualizado = { ...(relatorio as { em: number; porNome: string }) }
+    return { resumos: estado.cartoes.map((c) => resumoDoCartao(c, atualizado.em)), atualizado }
+  }, (r) => cb(r, false))
+}
+
+/** Na demonstração os relatórios já saem dos dados atuais: atualizar só muda a hora. */
+export async function atualizarRelatorio(usuario: Usuario): Promise<void> {
+  relatorio = { em: Date.now(), porNome: usuario.nome }
   mudou()
 }
