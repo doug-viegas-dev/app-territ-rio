@@ -6,7 +6,7 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing'
-import { collection, deleteDoc, deleteField, doc, getDoc, getDocs, increment, setDoc, Timestamp, updateDoc, writeBatch } from 'firebase/firestore'
+import { collection, collectionGroup, deleteDoc, deleteField, doc, getDoc, getDocs, increment, setDoc, Timestamp, updateDoc, writeBatch } from 'firebase/firestore'
 
 let env: RulesTestEnvironment
 const projectId = 'demo-meu-territorio'
@@ -312,6 +312,25 @@ describe('regras Firestore', () => {
     await assertSucceeds(getDoc(doc(publisherDb(), 'members/publisher@example.com')))
     await assertFails(getDoc(doc(publisherDb(), 'members/admin@example.com')))
     await assertFails(getDocs(collection(publisherDb(), 'members')))
+  })
+})
+
+describe('regras Firestore: relatórios', () => {
+  it('administrador lê e grava o resumo e consulta as visitas em grupo', async () => {
+    const db = adminDb()
+    await assertSucceeds(setDoc(doc(db, 'relatorios/c1'), { dados: '{}', cartaoAtualizadoEm: 1 }))
+    await assertSucceeds(getDoc(doc(db, 'relatorios/c1')))
+    await assertSucceeds(getDocs(collection(db, 'relatorios')))
+    await assertSucceeds(getDocs(collectionGroup(db, 'visits')))
+    await assertSucceeds(deleteDoc(doc(db, 'relatorios/c1')))
+  })
+
+  it('publicador não lê nem grava o resumo e não consulta as visitas em grupo', async () => {
+    const db = publisherDb()
+    await assertFails(getDoc(doc(db, 'relatorios/c1')))
+    await assertFails(setDoc(doc(db, 'relatorios/c1'), { dados: '{}' }))
+    await assertFails(getDocs(collectionGroup(db, 'visits')))
+    await assertSucceeds(getDocs(collection(db, 'cards/c1/blocks/b1/houses/h1/visits')))
   })
 })
 

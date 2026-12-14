@@ -42,6 +42,14 @@ service cloud.firestore {
       }
     }
 
+    // Relatórios: o resumo salvo e a consulta de todas as visitas de uma vez são só dos administradores.
+    match /relatorios/{docId} {
+      allow read, write: if ehAdmin();
+    }
+    match /{path=**}/visits/{visitId} {
+      allow read: if ehAdmin();
+    }
+
     match /cards/{cardId} {
       allow read: if ehMembro();
       allow create, delete: if ehAdmin();

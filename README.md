@@ -93,7 +93,7 @@ O app roda na Vercel (preset Vite, build `npm run build`, saída `dist`; o `verc
 1. Crie o projeto no [console do Firebase](https://console.firebase.google.com), ative o plano Blaze (exigido pelo Storage) e crie um alerta de orçamento baixo.
 2. Ative o login com **Google** em Authentication e crie o Firestore e o Storage em modo produção.
 3. Registre o app web e copie as chaves para um `.env` com `VITE_USE_EMULATORS=false`, usando o `.env.example` como modelo. O `.env` nunca vai para o repositório.
-4. Aponte o projeto com `npx firebase use --add` e publique as regras: `npm run deploy:regras`.
+4. Aponte o projeto com `npx firebase use --add` e publique as regras e os índices: `npm run deploy:regras`. A publicação é sua. O arquivo `firestore.indexes.json` também liga o TTL de `visits.expiraEm`: leia [`docs/ttl-historico.md`](docs/ttl-historico.md) antes.
 5. Crie o primeiro administrador no console do Firestore: em `members`, um documento com ID igual ao seu e-mail Google em minúsculas e os campos `nome`, `papel: "admin"` e `ativo: true`. Os demais membros são liberados pela tela de Administração.
 6. Na Vercel, cadastre as variáveis `VITE_FIREBASE_*` e `VITE_USE_EMULATORS=false`, e adicione o domínio da Vercel em Authentication > Domínios autorizados.
 
