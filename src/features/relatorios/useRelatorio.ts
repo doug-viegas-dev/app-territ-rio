@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useOutletContext } from 'react-router-dom'
+import { useOutletContext, useSearchParams } from 'react-router-dom'
 import { useFalhaDeLeitura } from '@/app/useFalhaDeLeitura'
 import type { Periodo, ResumoCartao } from '@/domain/relatorio'
 import type { Cartao } from '@/domain/types'
@@ -49,4 +49,12 @@ export function useAtualizacao(): Pick<ContextoRelatorio, 'atualizando' | 'falho
       })
   }
   return { atualizando, falhou, atualizar }
+}
+
+/** O cartão escolhido fica no endereço (`?cartao=`), para voltar de uma casa sem perder o filtro. */
+export function useFiltroCartao(cartoes: Cartao[]): [string | undefined, (id: string) => void] {
+  const [params, setParams] = useSearchParams()
+  const pedido = params.get('cartao')
+  const cartaoId = cartoes.find((c) => c.id === pedido)?.id
+  return [cartaoId, (id) => setParams(id ? { cartao: id } : {}, { replace: true })]
 }

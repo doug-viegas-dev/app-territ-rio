@@ -1,4 +1,4 @@
-import type { Taxa, Turno } from '@/domain/relatorio'
+import { poucosDados, type Taxa, type Turno } from '@/domain/relatorio'
 import type { Cartao } from '@/domain/types'
 
 /** Índice de `Date.getDay()`. */
@@ -18,3 +18,10 @@ export function textoAtualizado(em: number): string {
   const d = new Date(em)
   return `Atualizado em ${d.toLocaleDateString('pt-BR', doisDigitos)} às ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
 }
+
+/** Com menos de 10 resultados não há porcentagem: pareceria certeza. */
+export function textoDetalhe(t: Taxa | undefined): string {
+  if (!t || t.total === 0) return 'Sem registros'
+  return poucosDados(t) ? `Poucos dados · ${textoTaxa(t)}` : `${percentual(t)} · ${textoTaxa(t)}`
+}
+export const percentual = (t: Taxa): string => `${Math.round((t.atendeu / t.total) * 100)}%`

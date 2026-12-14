@@ -1,19 +1,10 @@
-import { Link } from 'react-router-dom'
 import { Icone } from '@/app/icones'
 import { useOnline } from '@/app/useOnline'
 import { casasSemConversa, melhorEPior, porCartao, porHorario, registros } from '@/domain/relatorio'
+import Bloco from './Bloco'
 import SeletorPeriodo from './SeletorPeriodo'
 import { nomeCartao, nomeHorario, textoAtualizado, textoCasas, textoTaxa } from './textos'
 import { useContextoRelatorio } from './useRelatorio'
-
-function Bloco({ titulo, para, valor, detalhe }: { titulo: string; para: string; valor: string; detalhe?: string }) {
-  return <Link className="rel-bloco" to={para}>
-    <span className="rel-bloco-titulo">{titulo}</span>
-    <b>{valor}</b>
-    {detalhe && <span>{detalhe}</span>}
-    <Icone nome="chev" className="ic chev" />
-  </Link>
-}
 
 export default function ResumoPage() {
   const { resumos, cartoes, periodo, setPeriodo, agora, atualizado, atualizando, falhou, atualizar } = useContextoRelatorio()
