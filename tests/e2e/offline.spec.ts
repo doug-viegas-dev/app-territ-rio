@@ -38,6 +38,13 @@ async function entrar(page: Page, pessoa: Pessoa) {
   await expect(page.getByRole('button', { name: /Entrando|Entrar com Google/ })).toBeHidden()
 }
 
+/** As ruas da quadra começam recolhidas: abre a rua antes de mexer nas casas dela. */
+async function abrirRua(page: Page, rua: string) {
+  const titulo = page.getByRole('button', { name: new RegExp(rua) })
+  if ((await titulo.getAttribute('aria-expanded')) !== 'true') await titulo.click()
+  await expect(titulo).toHaveAttribute('aria-expanded', 'true')
+}
+
 const caminhoCasas = (cartao: string, quadra = 'q1') => `cards/${cartao}/blocks/${quadra}/houses`
 
 test.beforeEach(async () => {
@@ -49,6 +56,7 @@ test('(a) publicador registra visita e cadastra casa offline; ao voltar, tudo ch
   await entrar(page, PUBLICADOR)
   await page.getByRole('link', { name: /Centro/ }).click()
   await page.getByRole('link', { name: /Quadra A/ }).click()
+  await abrirRua(page, 'Rua das Flores')
   await expect(page.getByRole('button', { name: /^10/ })).toBeVisible()
 
   await context.setOffline(true)
@@ -58,11 +66,11 @@ test('(a) publicador registra visita e cadastra casa offline; ao voltar, tudo ch
   await expect(page.getByText('0 de 3 resolvidas')).toBeHidden()
   await expect(page.getByText('1 de 3 resolvidas')).toBeVisible()
 
-  await page.getByRole('button', { name: 'Adicionar casa' }).click()
+  await page.getByRole('button', { name: 'Sem número' }).click()
   await page.getByLabel('Descrição curta').fill('portão azul')
-  await page.getByRole('button', { name: 'Salvar', exact: true }).click()
+  await page.getByRole('button', { name: 'Adicionar', exact: true }).click()
   await page.getByRole('tab', { name: 'Todas' }).click()
-  await expect(page.getByText('portão azul')).toBeVisible()
+  await expect(page.getByRole('button', { name: /^portão azul/ })).toBeVisible()
   await expect(page.getByText('1 de 4 resolvidas')).toBeVisible()
 
   await context.setOffline(false)
@@ -90,7 +98,7 @@ test('(b) registrar a última casa pendente não fecha o cartão', async ({ page
   await page.getByRole('link', { name: /Jardim/ }).click()
   await page.getByRole('link', { name: /Quadra B/ }).click()
   await page.getByRole('button', { name: 'Abrir volta' }).click()
-  await expect(page.getByText(/Volta 2 · aberta por/)).toBeVisible()
+  await expect(page.getByText(`aberta por ${PUBLICADOR.nome}`)).toBeVisible()
   await page.getByRole('button', { name: 'Conversado' }).click()
 
   await expect.poll(async () => (await lerDoc(`cards/${CARTAO_QUASE}`))?.resolvidas).toBe(2)
@@ -112,6 +120,7 @@ test('(c) admin fecha e reinicia o território: casas voltam a pendente, mantêm
   await page.getByRole('link', { name: 'Administração' }).click()
   await page.getByRole('tab', { name: 'Cartões' }).click()
   await page.getByRole('link', { name: /Cartão 3 ·/ }).click()
+  await page.getByText('Manutenção', { exact: true }).click()
   await page.getByRole('button', { name: 'Fechar e reiniciar', exact: true }).click()
   const dialogo = page.getByRole('alertdialog')
   await dialogo.getByRole('checkbox', { name: /volta ao início/ }).click()
@@ -140,14 +149,16 @@ test('(e) cartão fechado trava o publicador; admin abre e o histórico registra
   const publicador = await browser.newPage()
   await entrar(publicador, PUBLICADOR)
   await publicador.getByRole('link', { name: /Vila/ }).click()
-  await expect(publicador.getByText(/Peça a um deles/)).toBeVisible()
+  await expect(publicador.getByText(/Peça a um administrador/)).toBeVisible()
   await expect(publicador.getByRole('button', { name: 'Abrir cartão' })).toHaveCount(0)
   await publicador.getByRole('link', { name: /Quadra C/ }).click()
   await expect(publicador.getByText(/Só um administrador pode abrir o cartão/)).toBeVisible()
   const botoes = publicador.getByRole('region', { name: 'Registrar visita' }).getByRole('button')
   await expect(botoes).toHaveCount(4)
   for (const b of await botoes.all()) await expect(b).toHaveAttribute('aria-disabled', 'true')
-  await expect(publicador.getByRole('button', { name: 'Adicionar casa' })).toHaveCount(0)
+  await abrirRua(publicador, 'Rua das Pedras')
+  await expect(publicador.getByRole('button', { name: 'Adicionar', exact: true })).toHaveCount(0)
+  await expect(publicador.getByRole('button', { name: 'Nova rua' })).toHaveCount(0)
   await publicador.close()
 
   const admin = await browser.newPage()
@@ -168,13 +179,12 @@ test('(f) publicador cria uma rua nova pelo chip "Nova rua" e cadastra uma casa 
   await entrar(page, PUBLICADOR)
   await page.getByRole('link', { name: /Centro/ }).click()
   await page.getByRole('link', { name: /Quadra A/ }).click()
-  await page.getByRole('button', { name: 'Adicionar casa' }).click()
   await page.getByRole('button', { name: 'Nova rua' }).click()
   await page.getByLabel('Nome da rua').fill('Rua das Palmeiras')
   await page.getByRole('button', { name: 'Adicionar rua' }).click()
-  await expect(page.getByRole('radio', { name: 'Rua das Palmeiras' })).toBeChecked()
-  await page.getByLabel(/Número/).fill('77')
-  await page.getByRole('button', { name: 'Salvar', exact: true }).click()
+  await abrirRua(page, 'Rua das Palmeiras')
+  await page.getByLabel('Número', { exact: true }).fill('77')
+  await page.getByRole('button', { name: 'Adicionar', exact: true }).click()
 
   await expect.poll(async () => (await lerDoc(`cards/${CARTAO_ABERTO}/blocks/q1`))?.ruas).toContain('Rua das Palmeiras')
   await expect.poll(async () => (await lerColecao(caminhoCasas(CARTAO_ABERTO))).some((c) => c.rua === 'Rua das Palmeiras' && c.numero === '77')).toBe(true)
@@ -190,9 +200,10 @@ test('fluxo: abrir volta, cadastrar casa já falada, encerrar volta, ver no Hist
   await publicador.getByRole('button', { name: 'Abrir volta' }).click()
   await expect(publicador.getByText(`aberta por ${PUBLICADOR.nome}`)).toBeVisible()
 
-  await publicador.getByRole('button', { name: 'Adicionar casa' }).click()
+  await abrirRua(publicador, 'Rua das Acácias')
+  await publicador.getByRole('button', { name: 'Mais opções' }).click()
   await publicador.getByRole('radio', { name: 'Conversado' }).click()
-  await publicador.getByLabel(/Número/).fill('3')
+  await publicador.getByRole('dialog', { name: 'Nova casa' }).getByLabel(/Número/).fill('3')
   await publicador.getByRole('button', { name: 'Salvar', exact: true }).click()
   await expect(publicador.getByRole('dialog', { name: 'Nova casa' })).toBeHidden()
 
@@ -233,11 +244,13 @@ test('fluxo: fechar e reiniciar deixa o cartão fechado e aparece no Histórico'
 
   // Com uma volta aberta em qualquer quadra, não dá para fechar.
   await page.goto(`/admin/cartao/${CARTAO_ABERTO}`)
+  await page.getByText('Manutenção', { exact: true }).click()
   const reiniciar = page.getByRole('button', { name: 'Fechar e reiniciar', exact: true })
   await expect(reiniciar).toHaveAttribute('aria-disabled', 'true')
   await expect(page.getByText('Encerre as voltas abertas antes de fechar.').first()).toBeVisible()
 
   await page.goto(`/admin/cartao/${CARTAO_QUASE}`)
+  await page.getByText('Manutenção', { exact: true }).click()
   await expect(reiniciar).not.toHaveAttribute('aria-disabled', 'true')
   await reiniciar.click()
   const dialogo = page.getByRole('alertdialog')
