@@ -102,3 +102,19 @@ export function casasSemConversa(resumos: ResumoCartao[], agora: number, cartaoI
     antigas: linhas.filter((l) => l.ultimaConversa !== undefined).sort((a, b) => (a.ultimaConversa as number) - (b.ultimaConversa as number) || porEndereco(a, b)),
   }
 }
+
+export type FiltroCasas = { quadra?: string; busca?: string; semConversaHaMeses?: number }
+
+const semAcento = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+
+/** `quadra` é `cartaoId/quadraId`: o id da quadra só é único dentro do cartão. Quem nunca conversou fica fora do filtro de meses. */
+export function filtrarCasas(linhas: LinhaCasa[], filtro: FiltroCasas, agora: number): LinhaCasa[] {
+  const busca = semAcento(filtro.busca ?? '').trim()
+  const limite = filtro.semConversaHaMeses ? new Date(new Date(agora).setMonth(new Date(agora).getMonth() - filtro.semConversaHaMeses)).getTime() : undefined
+  return linhas.filter((l) => {
+    if (filtro.quadra && `${l.cartaoId}/${l.quadraId}` !== filtro.quadra) return false
+    if (busca && !semAcento(`${l.rua} ${l.numero ?? ''} ${l.descricao ?? ''}`).includes(busca)) return false
+    if (limite !== undefined && (l.ultimaConversa === undefined || l.ultimaConversa > limite)) return false
+    return true
+  })
+}

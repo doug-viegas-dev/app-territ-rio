@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { atendimento, casasSemConversa, melhorEPior, ordenarPorTaxa, porCartao, porHorario, porQuadra, poucosDados, registros, turnoDe, type CasaResumo, type ResumoCartao } from './relatorio'
+import { atendimento, casasSemConversa, filtrarCasas, melhorEPior, ordenarPorTaxa, porCartao, porHorario, porQuadra, poucosDados, registros, turnoDe, type CasaResumo, type LinhaCasa, type ResumoCartao } from './relatorio'
 
 const em = (ano: number, mes: number, dia: number, hora = 10, minuto = 0) => new Date(ano, mes - 1, dia, hora, minuto).getTime()
 const agora = em(2026, 12, 14, 12)
@@ -130,5 +130,38 @@ describe('casas sem conversa', () => {
   })
   it('filtra por cartão', () => {
     expect(casasSemConversa([base], agora, 'outro')).toEqual({ nunca: [], antigas: [] })
+  })
+})
+
+describe('filtrarCasas', () => {
+  const linha = (casaId: string, extra: Partial<LinhaCasa> = {}): LinhaCasa => ({ cartaoId: 'c1', quadraId: 'q1', casaId, quadraRotulo: 'Quadra A', rua: 'Rua das Flores', numero: casaId, tentativas: 1, ...extra })
+  const agora = em(2026, 12, 14, 12)
+  const linhas = [
+    linha('10'),
+    linha('11', { quadraId: 'q2', quadraRotulo: 'Quadra B', rua: 'Avenida São João' }),
+    linha('12', { cartaoId: 'c2', numero: undefined, descricao: 'portão azul', ultimaConversa: em(2026, 2, 1, 9) }),
+    linha('13', { ultimaConversa: em(2026, 10, 20, 9) }),
+  ]
+  const ids = (l: LinhaCasa[]) => l.map((x) => x.casaId)
+
+  it('sem filtro devolve tudo na mesma ordem', () => {
+    expect(ids(filtrarCasas(linhas, {}, agora))).toEqual(['10', '11', '12', '13'])
+  })
+  it('por quadra, que é única só dentro do cartão', () => {
+    expect(ids(filtrarCasas(linhas, { quadra: 'c1/q2' }, agora))).toEqual(['11'])
+    expect(ids(filtrarCasas(linhas, { quadra: 'c1/q1' }, agora))).toEqual(['10', '13'])
+  })
+  it('busca em rua, número e descrição, sem diferenciar maiúsculas nem acentos', () => {
+    expect(ids(filtrarCasas(linhas, { busca: 'sao joao' }, agora))).toEqual(['11'])
+    expect(ids(filtrarCasas(linhas, { busca: 'AZUL' }, agora))).toEqual(['12'])
+    expect(ids(filtrarCasas(linhas, { busca: ' 10 ' }, agora))).toEqual(['10'])
+    expect(ids(filtrarCasas(linhas, { busca: '   ' }, agora))).toHaveLength(4)
+  })
+  it('sem conversa há pelo menos N meses; quem nunca conversou fica de fora', () => {
+    expect(ids(filtrarCasas(linhas, { semConversaHaMeses: 6 }, agora))).toEqual(['12'])
+    expect(ids(filtrarCasas(linhas, { semConversaHaMeses: 1 }, agora))).toEqual(['12', '13'])
+  })
+  it('os filtros se combinam', () => {
+    expect(ids(filtrarCasas(linhas, { quadra: 'c1/q1', semConversaHaMeses: 1 }, agora))).toEqual(['13'])
   })
 })

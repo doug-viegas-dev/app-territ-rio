@@ -2,7 +2,7 @@ import { useParams } from 'react-router-dom'
 import { melhorEPior, ordenarPorTaxa, porHorario, porQuadra, registros } from '@/domain/relatorio'
 import Bloco from './Bloco'
 import ListaTaxas from './ListaTaxas'
-import SecoesCasas from './SecoesCasas'
+import PainelCasas from './PainelCasas'
 import SeletorPeriodo from './SeletorPeriodo'
 import { nomeCartao, nomeHorario, textoTaxa } from './textos'
 import { useContextoRelatorio } from './useRelatorio'
@@ -33,6 +33,6 @@ export default function CartaoRelPage() {
         <h3 className="titulo-secao">Quadras</h3>
         <ListaTaxas nome="Quadras" linhas={[...comRegistro, ...semRegistro].map((q) => ({ chave: q.id, titulo: quadras[q.id] ?? 'Quadra', taxa: q }))} />
       </>}
-    <SecoesCasas resumos={resumos} cartoes={cartoes} agora={agora} cartaoId={cartaoId} />
+    <PainelCasas resumos={resumos} cartoes={cartoes} agora={agora} cartaoId={cartaoId} />
   </>
 }

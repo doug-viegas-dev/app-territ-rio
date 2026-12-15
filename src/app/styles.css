@@ -466,6 +466,13 @@ html, body, #root { min-height: 100%; }
 .rel-barra { display: block; height: 8px; margin-top: 6px; border-radius: 99px; background: var(--cor-secundaria); overflow: hidden; }
 .rel-barra > i { display: block; height: 100%; border-radius: 99px; background: var(--cor-principal); }
 .rel-mais { margin-top: 12px; }
+.rel-filtros { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 12px; margin-top: 14px; }
+.rel-filtros .campo { min-width: 0; }
+.rel-filtros .rel-busca { grid-column: 1 / -1; }
+.rel-limpar { margin: -4px 0 10px; }
+.rel .segmento[aria-label="Lista de casas"] button { white-space: normal; line-height: 1.25; padding-block: 8px; }
+.rel-etiquetas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.rel-linha .rel-etiquetas > .rel-etiqueta { padding: 2px 12px; border-radius: 99px; background: var(--cor-secundaria); color: var(--cor-texto); }
 .rel-dica { padding: 12px 14px; margin: 0 0 14px; border-radius: var(--raio); background: var(--cor-secundaria); font-weight: 500; }
 .rel-tabela { display: table; width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 3px; margin-bottom: 8px; }
 .rel-tabela th { font-weight: 600; font-size: 14px; padding: 6px 2px; text-align: center; }
@@ -496,6 +503,7 @@ html, body, #root { min-height: 100%; }
 @media (min-width: 920px) {
   .rel-secoes { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; align-items: start; }
   .rel-tabela { border-spacing: 4px; }
+  .rel-filtros { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .rel-tabela td span { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; display: block; font-size: 14px; }
   .rel-tabela td.pouco::before { content: none; }
   .app.larga { width: min(1100px, calc(100% - 48px)); max-width: none; height: calc(100dvh - 48px); }

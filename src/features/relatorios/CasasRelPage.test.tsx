@@ -29,17 +29,77 @@ describe('CasasRelPage', () => {
   beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(AGORA); preparar(resumos, cartoes) })
   afterEach(() => { cleanup(); vi.useRealTimers() })
 
-  it('duas seções: nunca conversadas e há mais tempo sem conversa', () => {
+  it('duas abas com a contagem; abre em "Nunca conversadas"', () => {
     abrir('/admin/relatorios/casas')
-    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Nunca conversadas', 'Há mais tempo sem conversa'])
+    const abas = screen.getAllByRole('tab')
+    expect(abas.map((a) => a.textContent)).toEqual(['Nunca conversadas 2', 'Há mais tempo sem conversa 2'])
+    expect(abas[0]).toHaveAttribute('aria-selected', 'true')
     expect(itens('Nunca conversadas')).toEqual([
-      'Rua das Flores, 10Cartão 7 · Quadra ANunca · 2 tentativas',
-      'Rua das Flores, casa azulCartão 7 · Quadra BNunca · Sem tentativa',
+      'Rua das Flores, 10Cartão 7 · Quadra A2 tentativas',
+      'Rua das Flores, casa azulCartão 7 · Quadra BSem tentativa',
     ])
+  })
+
+  it('a outra aba mostra quem conversou há mais tempo', async () => {
+    abrir('/admin/relatorios/casas')
+    await userEvent.setup().click(screen.getByRole('tab', { name: /^Há mais tempo sem conversa/ }))
     expect(itens('Há mais tempo sem conversa')).toEqual([
-      'Rua do Sol, 5Cartão 9 · Quadra AÚltima conversa em 05/03/2026 · 1 tentativa',
-      'Rua das Flores, 12Cartão 7 · Quadra AÚltima conversa em 20/11/2026 · 1 tentativa',
+      'Rua do Sol, 5Cartão 9 · Quadra AÚltima conversa em 05/03/20261 tentativa',
+      'Rua das Flores, 12Cartão 7 · Quadra AÚltima conversa em 20/11/20261 tentativa',
     ])
+  })
+
+  it('sem casas nunca conversadas, abre direto na outra aba', () => {
+    abrir('/admin/relatorios/cartoes/c2')
+    expect(screen.getByRole('tab', { name: /^Há mais tempo sem conversa/ })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('filtra por quadra, e a contagem das abas acompanha', async () => {
+    abrir('/admin/relatorios/casas')
+    const filtro = screen.getByRole('combobox', { name: 'Quadra' })
+    expect(within(filtro).getAllByRole('option').map((o) => o.textContent)).toEqual(['Todas as quadras', 'Cartão 7 · Quadra A', 'Cartão 7 · Quadra B', 'Cartão 9 · Quadra A'])
+    await userEvent.setup().selectOptions(filtro, 'c1/q2')
+    expect(itens('Nunca conversadas')).toEqual(['Rua das Flores, casa azulCartão 7 · Quadra BSem tentativa'])
+    expect(screen.getAllByRole('tab').map((a) => a.textContent)).toEqual(['Nunca conversadas 1', 'Há mais tempo sem conversa 0'])
+  })
+
+  it('trocar de cartão não deixa escolhida uma quadra que não existe nele', async () => {
+    abrir('/admin/relatorios/casas')
+    const user = userEvent.setup()
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Quadra' }), 'c1/q2')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Cartão' }), 'c2')
+    expect(itens('Há mais tempo sem conversa')).toEqual(['Rua do Sol, 5Cartão 9 · Quadra AÚltima conversa em 05/03/20261 tentativa'])
+  })
+
+  it('dentro de um cartão a quadra aparece só pelo rótulo', () => {
+    abrir('/admin/relatorios/cartoes/c1')
+    expect(within(screen.getByRole('combobox', { name: 'Quadra' })).getAllByRole('option').map((o) => o.textContent)).toEqual(['Todas as quadras', 'Quadra A', 'Quadra B'])
+  })
+
+  it('busca por rua, número ou descrição sem diferenciar acentos nem maiúsculas', async () => {
+    abrir('/admin/relatorios/casas')
+    await userEvent.setup().type(screen.getByRole('searchbox', { name: 'Buscar rua, número ou descrição' }), 'AZUL')
+    expect(itens('Nunca conversadas')).toEqual(['Rua das Flores, casa azulCartão 7 · Quadra BSem tentativa'])
+  })
+
+  it('"Sem conversa há" só existe na aba das antigas e filtra por tempo', async () => {
+    abrir('/admin/relatorios/casas')
+    const user = userEvent.setup()
+    expect(screen.queryByRole('combobox', { name: 'Sem conversa há' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: /^Há mais tempo sem conversa/ }))
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Sem conversa há' }), '6')
+    expect(itens('Há mais tempo sem conversa')).toEqual(['Rua do Sol, 5Cartão 9 · Quadra AÚltima conversa em 05/03/20261 tentativa'])
+  })
+
+  it('"Limpar filtros" volta a mostrar tudo e some quando não há filtro', async () => {
+    abrir('/admin/relatorios/casas')
+    const user = userEvent.setup()
+    expect(screen.queryByRole('button', { name: 'Limpar filtros' })).not.toBeInTheDocument()
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar rua, número ou descrição' }), 'zzz')
+    expect(screen.getByText('Nenhuma casa com esses filtros.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Limpar filtros' }))
+    expect(itens('Nunca conversadas')).toHaveLength(2)
+    expect(screen.queryByRole('button', { name: 'Limpar filtros' })).not.toBeInTheDocument()
   })
 
   it('cada linha abre a casa', () => {
@@ -50,7 +110,6 @@ describe('CasasRelPage', () => {
   it('filtra por cartão', async () => {
     abrir('/admin/relatorios/casas')
     await userEvent.setup().selectOptions(screen.getByRole('combobox', { name: 'Cartão' }), 'c2')
-    expect(screen.getByText('Nenhuma casa nesta lista.')).toBeInTheDocument()
     expect(itens('Há mais tempo sem conversa')).toHaveLength(1)
     expect(screen.queryByRole('link', { name: /casa azul/ })).not.toBeInTheDocument()
   })
@@ -58,7 +117,7 @@ describe('CasasRelPage', () => {
   it('listas vazias', () => {
     preparar([resumoDe('c1', {})], cartoes)
     abrir('/admin/relatorios/casas')
-    expect(screen.getAllByText('Nenhuma casa nesta lista.')).toHaveLength(2)
+    expect(screen.getByText('Nenhuma casa nesta lista.')).toBeInTheDocument()
   })
 
   it('mostra 50 linhas e "Mostrar mais"', async () => {
