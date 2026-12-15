@@ -7,7 +7,7 @@ export type CasaResumo = { quadraId: string; rua: string; numero?: string; descr
 export type DadosCartao = { quadras: Record<string, string>; casas: Record<string, CasaResumo>; voltasAbertas: string[] }
 export type ResumoCartao = { cartaoId: string; atualizadoEm: number; cartaoAtualizadoEm: number; dados: DadosCartao }
 export type Periodo = '3m' | '12m' | 'tudo'
-export type Turno = 'manha' | 'tarde' | 'noite'
+export type Turno = 'manha' | 'tarde' | 'noitinha' | 'noite'
 export type Registro = { cartaoId: string; quadraId: string; casaId: string; em: number; atendeu: boolean }
 export type Taxa = { atendeu: number; total: number }
 export type LinhaCasa = { cartaoId: string; quadraId: string; casaId: string; quadraRotulo: string; rua: string; numero?: string; descricao?: string; ultimaConversa?: number; tentativas: number }
@@ -22,7 +22,7 @@ export function atendimento(s: StatusVisita): boolean | null {
 
 export function turnoDe(em: number): Turno {
   const hora = new Date(em).getHours()
-  return hora < 12 ? 'manha' : hora < 18 ? 'tarde' : 'noite'
+  return hora < 12 ? 'manha' : hora < 17 ? 'tarde' : hora < 20 ? 'noitinha' : 'noite'
 }
 
 export function poucosDados(t: Taxa): boolean { return t.total < MINIMO_DE_REGISTROS }

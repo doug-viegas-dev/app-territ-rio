@@ -18,7 +18,7 @@ const cartoes = [cartao('c1', '7', 'Centro'), cartao('c2', '9', 'Jardim')]
 /** Sábado de manhã: 31 de 50 (cartão 7). Terça à tarde: 1 de 3 (cartão 9). Quarta à noite: 2 de 10 (cartão 9). */
 const resumos = [
   resumoDe('c1', casasCom('a', 50, 31, em(12, 12, 9))),
-  resumoDe('c2', { ...casasCom('b', 3, 1, em(12, 8, 15)), ...casasCom('c', 10, 2, em(12, 9, 19)) }),
+  resumoDe('c2', { ...casasCom('b', 3, 1, em(12, 8, 15)), ...casasCom('c', 10, 2, em(12, 9, 20)) }),
 ]
 
 const linha = (nome: string) => within(screen.getByRole('table')).getByRole('row', { name: new RegExp(`^${nome}`) })
@@ -32,7 +32,7 @@ describe('HorariosPage', () => {
     abrir('/admin/relatorios/horarios')
     const tabela = screen.getByRole('table')
     expect(within(tabela).getAllByRole('columnheader').map((c) => c.textContent)).toEqual(['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'])
-    expect(within(tabela).getAllByRole('rowheader').map((c) => c.textContent)).toEqual(['Manhã', 'Tarde', 'Noite'])
+    expect(within(tabela).getAllByRole('rowheader').map((c) => c.textContent)).toEqual(['Manhã', 'Tarde', 'Noitinha', 'Noite'])
     const sabado = within(linha('Manhã')).getAllByRole('cell')[5]
     expect(sabado).toHaveTextContent('62%')
     expect(sabado).toHaveTextContent('31 de 50')

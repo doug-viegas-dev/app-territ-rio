@@ -4,7 +4,7 @@ import { nomeHorario, percentual } from './textos'
 
 /** Segunda a domingo, nos índices de `Date.getDay()`. */
 const DIAS = [{ dia: 1, curto: 'Seg' }, { dia: 2, curto: 'Ter' }, { dia: 3, curto: 'Qua' }, { dia: 4, curto: 'Qui' }, { dia: 5, curto: 'Sex' }, { dia: 6, curto: 'Sáb' }, { dia: 0, curto: 'Dom' }]
-const TURNOS: { id: Turno; rotulo: string }[] = [{ id: 'manha', rotulo: 'Manhã' }, { id: 'tarde', rotulo: 'Tarde' }, { id: 'noite', rotulo: 'Noite' }]
+const TURNOS: { id: Turno; rotulo: string }[] = [{ id: 'manha', rotulo: 'Manhã' }, { id: 'tarde', rotulo: 'Tarde' }, { id: 'noitinha', rotulo: 'Noitinha' }, { id: 'noite', rotulo: 'Noite' }]
 
 /** Fundo em 4 intensidades; o número está sempre escrito. */
 const nivel = (atendeu: number, total: number) => Math.min(3, Math.floor((atendeu / total) * 4))

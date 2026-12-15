@@ -3,7 +3,7 @@ import type { Cartao } from '@/domain/types'
 
 /** Índice de `Date.getDay()`. */
 const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado']
-const TURNOS: Record<Turno, string> = { manha: 'de manhã', tarde: 'à tarde', noite: 'à noite' }
+const TURNOS: Record<Turno, string> = { manha: 'de manhã', tarde: 'à tarde', noitinha: 'à noitinha', noite: 'à noite' }
 
 export const textoTaxa = (t: Taxa): string => `${t.atendeu} de ${t.total} atenderam`
 export const nomeHorario = (dia: number, turno: Turno): string => `${DIAS[dia]} ${TURNOS[turno]}`

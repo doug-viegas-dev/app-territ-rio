@@ -24,11 +24,13 @@ describe('atendimento e turno', () => {
     expect(atendimento('pendente')).toBeNull()
     expect(atendimento('nao_visitar')).toBeNull()
   })
-  it('manhã antes das 12h, tarde até antes das 18h, noite a partir das 18h', () => {
+  it('manhã antes das 12h, tarde até antes das 17h, noitinha das 17h às 20h, noite a partir das 20h', () => {
     expect(turnoDe(em(2026, 12, 12, 11, 59))).toBe('manha')
     expect(turnoDe(em(2026, 12, 12, 12))).toBe('tarde')
-    expect(turnoDe(em(2026, 12, 12, 17, 59))).toBe('tarde')
-    expect(turnoDe(em(2026, 12, 12, 18))).toBe('noite')
+    expect(turnoDe(em(2026, 12, 12, 16, 59))).toBe('tarde')
+    expect(turnoDe(em(2026, 12, 12, 17))).toBe('noitinha')
+    expect(turnoDe(em(2026, 12, 12, 19, 59))).toBe('noitinha')
+    expect(turnoDe(em(2026, 12, 12, 20))).toBe('noite')
   })
   it('menos de 10 resultados é pouco dado', () => {
     expect(poucosDados({ atendeu: 9, total: 9 })).toBe(true)
@@ -71,11 +73,13 @@ describe('agrupamentos', () => {
     r({ em: em(2026, 12, 12, 19), atendeu: true, quadraId: 'q2', cartaoId: 'c2' }),
   ]
   it('por dia da semana e turno', () => {
-    expect(porHorario(lista)).toEqual(expect.arrayContaining([
+    const comNoite = [...lista, r({ em: em(2026, 12, 12, 21), atendeu: false })]
+    expect(porHorario(comNoite)).toEqual(expect.arrayContaining([
       { dia: 6, turno: 'manha', atendeu: 1, total: 2 },
-      { dia: 6, turno: 'noite', atendeu: 1, total: 1 },
+      { dia: 6, turno: 'noitinha', atendeu: 1, total: 1 },
+      { dia: 6, turno: 'noite', atendeu: 0, total: 1 },
     ]))
-    expect(porHorario(lista)).toHaveLength(2)
+    expect(porHorario(comNoite)).toHaveLength(3)
   })
   it('por cartão e por quadra', () => {
     expect(porCartao(lista)).toEqual(expect.arrayContaining([{ id: 'c1', atendeu: 1, total: 2 }, { id: 'c2', atendeu: 1, total: 1 }]))
