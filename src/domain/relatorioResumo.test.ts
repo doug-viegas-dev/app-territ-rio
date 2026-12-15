@@ -55,6 +55,14 @@ describe('juntarVisitas', () => {
     expect(Object.keys(d.casas.h1.resultados)).toEqual(['boa'])
     expect(base.casas.h1.resultados).toEqual({})
   })
+  it('tira do resumo salvo os resultados que já passaram de dois anos', () => {
+    const salvo: DadosCartao = { ...base, casas: { h1: { ...base.casas.h1, resultados: {
+      antiga: [new Date(2023, 0, 1).getTime(), 'falado'],
+      recente: [agora - 1000, 'carta'],
+    } } } }
+    expect(Object.keys(juntarVisitas(salvo, [], agora).casas.h1.resultados)).toEqual(['recente'])
+    expect(Object.keys(salvo.casas.h1.resultados)).toEqual(['antiga', 'recente'])
+  })
   it('aplicar duas vezes dá o mesmo resultado', () => {
     const visitas = [visita('h1', 'v1'), visita('h1', 'v2', { status: 'carta' })]
     const um = juntarVisitas(base, visitas, agora)

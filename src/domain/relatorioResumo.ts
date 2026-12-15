@@ -23,7 +23,11 @@ export function montarDados(quadras: Quadra[], casas: Casa[], anterior?: DadosCa
 
 /** O id da visita com resultado é o id da volta: repetir a mesma visita substitui, não duplica. */
 export function juntarVisitas(dados: DadosCartao, visitas: VisitaDaCasa[], agora: number): DadosCartao {
-  const casas = { ...dados.casas }
+  // o que passou do prazo sai também do que já estava salvo: senão o texto cresce até o Firestore recusar
+  const casas = Object.fromEntries(Object.entries(dados.casas).map(([id, casa]) => [id, {
+    ...casa,
+    resultados: Object.fromEntries(Object.entries(casa.resultados).filter(([, [em]]) => aindaNoHistorico({ em }, agora))),
+  }]))
   for (const { casaId, visita } of visitas) {
     const casa = casas[casaId]
     if (!casa || !visita.status || !aindaNoHistorico(visita, agora)) continue
