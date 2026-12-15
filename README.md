@@ -103,6 +103,16 @@ O app roda na Vercel (preset Vite, build `npm run build`, saída `dist`; o `verc
 2. Rodar **Atualizar dados** em cada cartão (Administração, com internet).
 3. Ligar o TTL do histórico, conforme [`docs/ttl-historico.md`](docs/ttl-historico.md).
 
+## Relatórios
+
+Só para administradores: **Administração > Relatórios**. Mostram os horários e os cartões que mais e menos atendem e as casas sem conversa, contando apenas voltas já encerradas.
+
+- Toque em **Atualizar** (com internet) para montar ou renovar os números. A primeira vez lê o território inteiro e demora mais; depois, só o que mudou.
+- **Recalcular tudo** serve quando algo não apareceu: número ou rua editados, marca de Estudo ou registros que ficaram mais de 7 dias sem internet. Ele relê o território inteiro, então use pouco.
+- Abrir a tela lê só o resumo salvo (um documento por cartão).
+
+Antes de usar em produção, publique as regras e o índice (`npm run deploy:regras`) e depois o app. O índice pode levar alguns minutos para ficar pronto no Firebase; até lá, **Atualizar** falha na segunda vez.
+
 ## Instalar no celular
 
 - **Android (Chrome):** toque em **Instalar app** (aviso no topo da lista de cartões) ou use o menu do Chrome > **Instalar app**.

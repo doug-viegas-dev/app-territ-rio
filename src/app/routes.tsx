@@ -11,6 +11,7 @@ import ResumoPage from '@/features/relatorios/ResumoPage'
 import HorariosPage from '@/features/relatorios/HorariosPage'
 import CartoesRelPage from '@/features/relatorios/CartoesRelPage'
 import CartaoRelPage from '@/features/relatorios/CartaoRelPage'
+import CasasRelPage from '@/features/relatorios/CasasRelPage'
 import QuadraPage from '@/features/houses/QuadraPage'
 import InstalarPage from '@/pwa/InstalarPage'
 import Layout from './Layout'
@@ -29,6 +30,7 @@ export default function AppRoutes() {
         <Route path="horarios" element={<HorariosPage />} />
         <Route path="cartoes" element={<CartoesRelPage />} />
         <Route path="cartoes/:cartaoId" element={<CartaoRelPage />} />
+        <Route path="casas" element={<CasasRelPage />} />
       </Route>
       <Route path="admin/cartao/:cartaoId" element={<RequerMembro papel="admin"><CartaoAdminPage /></RequerMembro>} />
       <Route path="admin/cartao/:cartaoId/historico" element={<RequerMembro papel="admin"><HistoricoCartaoPage /></RequerMembro>} />
