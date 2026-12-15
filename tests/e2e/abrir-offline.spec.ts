@@ -36,7 +36,8 @@ test('depois de abrir uma vez online, o app reabre na hora com tudo guardado, me
   // Rede ruim: o aplicativo carrega, mas nada do Firebase responde (navigator.onLine continua true).
   // E2E_PENDURAR=1: as conexões ficam penduradas (rede "fantasma"), em vez de falhar na hora.
   const penduradas = process.env.E2E_PENDURAR === '1'
-  await context.route(/127\.0\.0\.1:(8080|9099|9199)/, (rota) => (penduradas ? new Promise(() => {}) : rota.abort()))
+  const portas = [process.env.E2E_FIRESTORE_PORT ?? '8080', process.env.E2E_AUTH_PORT ?? '9099', process.env.E2E_STORAGE_PORT ?? '9199']
+  await context.route(new RegExp(`127\\.0\\.0\\.1:(${portas.join('|')})`), (rota) => (penduradas ? new Promise(() => {}) : rota.abort()))
   const inicio = Date.now()
   await page.reload()
 
@@ -46,5 +47,7 @@ test('depois de abrir uma vez online, o app reabre na hora com tudo guardado, me
   await page.getByRole('link', { name: /Centro/ }).click()
   await expect(page.getByRole('link', { name: /Quadra A/ })).toBeVisible({ timeout: 10_000 })
   await page.getByRole('link', { name: /Quadra A/ }).click()
+  // as ruas começam recolhidas
+  await page.getByRole('button', { name: /Rua das Flores/ }).click()
   await expect(page.getByRole('button', { name: /^10/ })).toBeVisible({ timeout: 10_000 })
 })
