@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { Icone } from '@/app/icones'
 import Topo from '@/app/Topo'
+import { duracaoEmDias, periodosDoCartao } from '@/domain/historico'
 import type { EventoCartao } from '@/domain/types'
 import { useSessao } from '@/features/auth/AuthProvider'
 import { useCartoes } from '@/features/cards/useCartoes'
@@ -9,7 +10,7 @@ import { observarEventos } from '@/firebase/cards'
 import { EditarEvento } from './EditarEvento'
 import VoltasAdmin from './VoltasAdmin'
 import { ExcluirEvento } from './ExcluirEvento'
-import { dataHora, diaEHora, iconeEvento, textoEvento, tituloEvento } from './textoEvento'
+import { dataHora, diaEHora, tituloEvento } from './textoEvento'
 
 /** `undefined` enquanto carrega. */
 function useEventos(cartaoId: string): EventoCartao[] | undefined {
@@ -18,30 +19,28 @@ function useEventos(cartaoId: string): EventoCartao[] | undefined {
   return atual?.id === cartaoId ? atual.eventos : undefined
 }
 
-type Rodada = { numero: number; abertaPor?: string; abertaEm?: number; encerradaPor?: string; encerradaEm?: number }
+const detalheDoMotivo: Partial<Record<EventoCartao['motivo'], string>> = {
+  fechamento_manual: 'fechado manualmente',
+  fechamento_automatico: 'fechou ao registrar a última casa',
+  fechamento_reinicio: 'fechou ao reiniciar o território',
+  fechamento_campanha: 'fechou por causa da campanha',
+  retomada_campanha: 'reabriu ao encerrar a campanha',
+}
 
-/**
- * Agrupa os eventos de volta por quadra (`quadraId`; sem ele, o rótulo), com as voltas da mais recente para a mais antiga.
- * O número recomeça em 1 a cada abertura do cartão, então não identifica a volta: varre os eventos em ordem cronológica,
- * cada abertura cria uma entrada e cada encerramento fecha a entrada mais recente do mesmo número ainda aberta.
- */
-function rodadasPorQuadra(eventos: EventoCartao[]): { chave: string; rotulo: string; rodadas: Rodada[] }[] {
-  const quadras = new Map<string, { rotulo: string; rodadas: Rodada[] }>()
-  const ordenados = eventos.filter((e) => e.tipo === 'rodada' && e.quadraRotulo !== undefined && e.rodada !== undefined).sort((a, b) => a.em - b.em)
-  for (const e of ordenados) {
-    const chave = e.quadraId ?? e.quadraRotulo!
-    const grupo = quadras.get(chave) ?? { rotulo: e.quadraRotulo!, rodadas: [] }
-    quadras.set(chave, grupo)
-    if (e.motivo === 'rodada_aberta') {
-      grupo.rodadas.push({ numero: e.rodada!, abertaPor: e.porNome, abertaEm: e.em })
-    } else if (e.motivo === 'rodada_encerrada') {
-      const aberta = [...grupo.rodadas].reverse().find((r) => r.numero === e.rodada && r.encerradaEm === undefined)
-      if (aberta) { aberta.encerradaPor = e.porNome; aberta.encerradaEm = e.em }
-      else grupo.rodadas.push({ numero: e.rodada!, encerradaPor: e.porNome, encerradaEm: e.em })
-    }
-  }
-  const inicio = (r: Rodada) => r.abertaEm ?? r.encerradaEm ?? 0
-  return [...quadras].map(([chave, g]) => ({ chave, rotulo: g.rotulo, rodadas: [...g.rodadas].sort((a, b) => inicio(b) - inicio(a)) }))
+function Registro({ rotulo, evento, onEditar, onExcluir }: { rotulo: string; evento: EventoCartao; onEditar: (e: EventoCartao) => void; onExcluir: (e: EventoCartao) => void }) {
+  const detalhe = detalheDoMotivo[evento.motivo]
+  const nome = `${tituloEvento(evento)}, ${dataHora(evento.em)}`
+  return <div className="registro">
+    <div className="registro-texto">
+      <span className="registro-rotulo">{rotulo}</span>
+      <b>{dataHora(evento.em)}</b>
+      <span className="quem">{evento.porNome}{detalhe ? ` · ${detalhe}` : ''}</span>
+    </div>
+    <div className="registro-acoes">
+      <button type="button" className="btn secundario auto" aria-label={`Editar registro: ${nome}`} onClick={() => onEditar(evento)}>Editar</button>
+      <button type="button" className="btn perigo auto" aria-label={`Excluir registro: ${nome}`} onClick={() => onExcluir(evento)}>Excluir</button>
+    </div>
+  </div>
 }
 
 function Eventos({ cartaoId }: { cartaoId: string }) {
@@ -55,38 +54,28 @@ function Eventos({ cartaoId }: { cartaoId: string }) {
 
   if (eventos.length === 0) return <div className="sem-casas">
     <h2 style={{ fontSize: 20, marginBottom: 8 }}>Nenhum registro ainda</h2>
-    <p style={{ color: 'var(--texto-suave)', maxWidth: '30ch', margin: '0 auto' }}>Este cartão ainda não foi fechado nem reaberto.</p>
+    <p style={{ color: 'var(--texto-suave)', maxWidth: '30ch', margin: '0 auto' }}>Este cartão ainda não foi aberto nem fechado.</p>
   </div>
 
-  const quadras = rodadasPorQuadra(eventos)
+  const periodos = periodosDoCartao(eventos)
   return <>
-    {quadras.length > 0 && <section aria-labelledby="rodadas-por-quadra">
-      <h2 className="titulo-secao" id="rodadas-por-quadra">Voltas por quadra</h2>
-      {quadras.map((q) => <div key={q.chave} style={{ marginBottom: 14 }}>
-        <h3 style={{ fontSize: 18 }}>{q.rotulo}</h3>
-        <ul style={{ listStyle: 'none' }}>
-          {q.rodadas.map((r) => <li key={`${r.numero}-${r.abertaEm ?? r.encerradaEm}`} style={{ padding: '6px 0' }}>
-            <b>Volta {r.numero}</b>
-            {r.abertaEm !== undefined && <div className="quem">aberta por {r.abertaPor} em {diaEHora(r.abertaEm)}</div>}
-            {r.encerradaEm !== undefined && <div className="quem">encerrada por {r.encerradaPor} em {diaEHora(r.encerradaEm)}</div>}
-          </li>)}
-        </ul>
-      </div>)}
-    </section>}
-    <ol className="tempo" aria-label="Eventos do cartão">
-      {eventos.map((e) => <li key={e.id} className="evento">
-        <span className="marca"><Icone nome={iconeEvento(e)} /></span>
-        <div>
-          <b>{tituloEvento(e)}</b>
-          <div className="quando">{dataHora(e.em)}</div>
-          <div className="quem">{textoEvento(e)}</div>
-          <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-            <button type="button" className="btn secundario auto" aria-label={`Editar registro: ${tituloEvento(e)}, ${dataHora(e.em)}`} onClick={() => setEditando(e)}>Editar</button>
-            <button type="button" className="btn perigo auto" aria-label={`Excluir registro: ${tituloEvento(e)}, ${dataHora(e.em)}`} onClick={() => setExcluindo(e)}>Excluir</button>
+    {periodos.length === 0 ? <div className="sem-casas"><p style={{ color: 'var(--texto-suave)' }}>Ainda não há aberturas nem fechamentos neste cartão.</p></div> : <ol className="periodos" aria-label="Aberturas e fechamentos do cartão">
+      {periodos.map((p) => {
+        const principal = (p.aberto ?? p.fechado)!
+        const aberto = p.aberto !== undefined && p.fechado === undefined
+        const criacao = p.aberto === undefined && p.fechado?.motivo === 'criacao'
+        return <li key={principal.id} className="periodo">
+          <div className="periodo-topo">
+            <span className="marca"><Icone nome={aberto ? 'cadeado-aberto' : 'cadeado'} /></span>
+            <b>{aberto ? 'Aberto agora' : criacao ? 'Cartão criado' : 'Fechado'}</b>
+            {p.aberto && p.fechado && <span className="periodo-duracao">Ficou aberto {duracaoEmDias(p.aberto.em, p.fechado.em)}</span>}
+            {aberto && <span className="periodo-duracao">Desde {diaEHora(p.aberto!.em)}</span>}
           </div>
-        </div>
-      </li>)}
-    </ol>
+          {p.aberto && <Registro rotulo="Abriu" evento={p.aberto} onEditar={setEditando} onExcluir={setExcluindo} />}
+          {p.fechado && <Registro rotulo={criacao ? 'Criado' : 'Fechou'} evento={p.fechado} onEditar={setEditando} onExcluir={setExcluindo} />}
+        </li>
+      })}
+    </ol>}
     {editando && <EditarEvento cartaoId={cartaoId} evento={editando} onFechar={() => setEditando(null)} />}
     {excluindo && <ExcluirEvento cartaoId={cartaoId} evento={excluindo} onFechar={() => setExcluindo(null)} />}
   </>
@@ -112,8 +101,8 @@ export default function HistoricoCartaoPage() {
           <p>Mostra quem abriu ou fechou o cartão e quando. Você pode corrigir a data e o nome, ou excluir um registro.</p>
         </div>
         {cartao && <h2 className="titulo-secao">Cartão {cartao.numero} · {cartao.titulo}</h2>}
-        {cartao && <VoltasAdmin key={`voltas-${cartaoId}`} cartao={cartao} />}
         <Eventos key={cartaoId} cartaoId={cartaoId} />
+        {cartao && <VoltasAdmin key={`voltas-${cartaoId}`} cartao={cartao} />}
       </div>}
   </>
 }

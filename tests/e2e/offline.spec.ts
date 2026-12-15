@@ -169,9 +169,10 @@ test('(e) cartão fechado trava o publicador; admin abre e o histórico registra
   await expect(admin.getByText(`Aberto por ${ADMIN.nome}`)).toBeVisible()
 
   await admin.goto(`/admin/cartao/${CARTAO_FECHADO}/historico`)
-  const lista = admin.getByRole('list', { name: 'Eventos do cartão' })
-  await expect(lista.getByText('Aberto', { exact: true })).toBeVisible()
-  await expect(lista.getByText(`${ADMIN.nome} abriu o cartão`)).toBeVisible()
+  const lista = admin.getByRole('list', { name: 'Aberturas e fechamentos do cartão' })
+  await expect(lista.getByText('Aberto agora', { exact: true })).toBeVisible()
+  await expect(lista.getByText('Abriu', { exact: true })).toBeVisible()
+  await expect(lista.getByText(ADMIN.nome)).toBeVisible()
   await admin.close()
 })
 
@@ -267,6 +268,6 @@ test('fluxo: fechar e reiniciar deixa o cartão fechado e aparece no Histórico'
   await expect(page.getByText(/Fechado · 0 de 2 casas/)).toBeVisible()
 
   await page.goto(`/admin/cartao/${CARTAO_QUASE}/historico`)
-  const lista = page.getByRole('list', { name: 'Eventos do cartão' })
-  await expect(lista.getByText(`${ADMIN.nome} fechou e reiniciou o território`, { exact: true })).toBeVisible()
+  const lista = page.getByRole('list', { name: 'Aberturas e fechamentos do cartão' })
+  await expect(lista.getByText(`${ADMIN.nome} · fechou ao reiniciar o território`, { exact: true })).toBeVisible()
 })

@@ -345,6 +345,18 @@ button.caixa-ok { width: 100%; text-align: left; background: none; color: inheri
 .evento b { font-size: 18px; font-weight: 600; }
 .evento .quem { margin-top: 2px; }
 
+/* ---------- histórico do cartão: períodos aberto → fechado ---------- */
+.periodos { list-style: none; }
+.periodo { background: var(--superficie); border-radius: 18px; padding: 14px 16px; margin-bottom: 12px; box-shadow: var(--sombra); }
+.periodo-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding-bottom: 10px; border-bottom: 1px solid var(--borda); }
+.periodo-topo .marca { width: 32px; height: 32px; border-radius: 50%; background: var(--cor-secundaria); display: grid; place-items: center; }
+.periodo-topo b { font-size: 18px; font-weight: 600; }
+.periodo-duracao { color: var(--texto-suave); margin-left: auto; }
+.registro { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 0 0; }
+.registro-texto { display: flex; flex-direction: column; }
+.registro-rotulo { color: var(--texto-suave); }
+.registro-acoes { display: flex; gap: 8px; }
+
 /* ---------- carregando ---------- */
 .esqueleto { background: var(--cor-secundaria); border-radius: 8px; }
 .esqueleto-cartao { height: 80px; border-radius: 16px; margin-bottom: 10px; }

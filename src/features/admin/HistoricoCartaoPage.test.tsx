@@ -53,18 +53,23 @@ describe('HistoricoCartaoPage', () => {
   })
   afterEach(cleanup)
 
-  it('mostra o título, o aviso sem limite de 10 e os eventos na ordem recebida', () => {
+  const lista = () => screen.getByRole('list', { name: 'Aberturas e fechamentos do cartão' })
+
+  it('mostra o título, o aviso e cada abertura emparelhada com o fechamento', () => {
     renderPagina()
     expect(screen.getByRole('heading', { name: 'Histórico', level: 1 })).toBeInTheDocument()
     expect(screen.getByText(/Mostra quem abriu ou fechou o cartão e quando\./)).toBeInTheDocument()
-    expect(screen.queryByText(/Só os últimos 10/)).not.toBeInTheDocument()
-    const itens = within(screen.getByRole('list', { name: 'Eventos do cartão' })).getAllByRole('listitem')
-    expect(itens).toHaveLength(10)
-    expect(within(itens[0]).getByText('Aberto')).toBeInTheDocument()
-    expect(within(itens[1]).getByText('Fechado')).toBeInTheDocument()
-    expect(within(itens[0]).getByText('30/10/2026 · 09:14')).toBeInTheDocument()
-    expect(within(itens[0]).getByText('Maria S. abriu o cartão')).toBeInTheDocument()
-    expect(within(itens[1]).getByText('Maria S. fechou manualmente')).toBeInTheDocument()
+    const periodos = within(lista()).getAllByRole('listitem')
+    expect(periodos).toHaveLength(6)
+    // mais recente primeiro: o cartão aberto agora
+    expect(within(periodos[0]).getByText('Aberto agora')).toBeInTheDocument()
+    expect(within(periodos[0]).getByText('30/10/2026 · 09:14')).toBeInTheDocument()
+    // abriu dia 28, fechou dia 29
+    expect(within(periodos[1]).getByText('Fechado')).toBeInTheDocument()
+    expect(within(periodos[1]).getByText('Ficou aberto 1 dia')).toBeInTheDocument()
+    expect(within(periodos[1]).getByText('28/10/2026 · 09:14')).toBeInTheDocument()
+    expect(within(periodos[1]).getByText('29/10/2026 · 09:14')).toBeInTheDocument()
+    expect(within(periodos[1]).getByText(/fechado manualmente/)).toBeInTheDocument()
   })
 
   it('não mostra mais chips de cartão', () => {
@@ -72,108 +77,52 @@ describe('HistoricoCartaoPage', () => {
     expect(observarEventos).toHaveBeenLastCalledWith('c12', expect.any(Function))
     expect(screen.getByRole('heading', { name: 'Cartão 12 · Jardim das Acácias' })).toBeInTheDocument()
     expect(screen.queryByRole('radio')).not.toBeInTheDocument()
-    expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
   })
 
-  it('mostra eventos de rodada com quadra e número', () => {
+  it('eventos de volta não aparecem no histórico', () => {
     vi.mocked(observarEventos).mockImplementation((_id, cb) => {
       cb([
         { id: 'r2', tipo: 'rodada', motivo: 'rodada_encerrada', quadraId: 'qa', quadraRotulo: 'Quadra A', rodada: 2, em: em(25, 18, 30), porUid: 'u2', porNome: 'João P.' },
         { id: 'r1', tipo: 'rodada', motivo: 'rodada_aberta', quadraId: 'qa', quadraRotulo: 'Quadra A', rodada: 2, em: em(24, 9, 5), porUid: 'u1', porNome: 'Maria S.' },
+        { id: 'a', tipo: 'aberto', motivo: 'abertura', em: em(20, 9, 0), porUid: 'u1', porNome: 'Maria S.' },
       ])
       return () => {}
     })
     renderPagina()
-    const itens = within(screen.getByRole('list', { name: 'Eventos do cartão' })).getAllByRole('listitem')
-    expect(within(itens[0]).getByText('Volta encerrada')).toBeInTheDocument()
-    expect(within(itens[0]).getByText('João P. encerrou a volta 2 da Quadra A')).toBeInTheDocument()
-    expect(within(itens[1]).getByText('Volta aberta')).toBeInTheDocument()
-    expect(screen.queryByText('Aberto')).not.toBeInTheDocument()
-    expect(screen.queryByText('Fechado')).not.toBeInTheDocument()
-    const bloco = screen.getByRole('region', { name: 'Voltas por quadra' })
-    expect(within(bloco).getByRole('heading', { name: 'Quadra A' })).toBeInTheDocument()
-    expect(within(bloco).getByText('Volta 2')).toBeInTheDocument()
-    expect(within(bloco).getByText('aberta por Maria S. em 24/10 às 09:05')).toBeInTheDocument()
-    expect(within(bloco).getByText('encerrada por João P. em 25/10 às 18:30')).toBeInTheDocument()
+    expect(within(lista()).getAllByRole('listitem')).toHaveLength(1)
+    expect(screen.queryByText(/Volta/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Quadra A/)).not.toBeInTheDocument()
   })
 
-  it('duas quadras com o mesmo rótulo e quadraId diferentes ficam em grupos separados', () => {
+  it('fechamento do mesmo dia diz "no mesmo dia" e cada ciclo vira um período', () => {
     vi.mocked(observarEventos).mockImplementation((_id, cb) => {
       cb([
-        { id: 'b1', tipo: 'rodada', motivo: 'rodada_aberta', quadraId: 'qb', quadraRotulo: 'Quadra A', rodada: 1, em: em(26, 10, 0), porUid: 'u1', porNome: 'Maria S.' },
-        { id: 'a1', tipo: 'rodada', motivo: 'rodada_aberta', quadraId: 'qa', quadraRotulo: 'Quadra A', rodada: 1, em: em(24, 9, 5), porUid: 'u1', porNome: 'Ana P.' },
+        { id: 'f2', tipo: 'fechado', motivo: 'fechamento_automatico', em: em(27, 18, 0), porUid: 'u2', porNome: 'Bia' },
+        { id: 'a2', tipo: 'aberto', motivo: 'abertura', em: em(27, 9, 0), porUid: 'u1', porNome: 'Ana' },
+        { id: 'f1', tipo: 'fechado', motivo: 'fechamento_manual', em: em(10, 18, 0), porUid: 'u2', porNome: 'Caio' },
+        { id: 'a1', tipo: 'aberto', motivo: 'abertura', em: em(1, 9, 0), porUid: 'u1', porNome: 'Dani' },
+        { id: 'c', tipo: 'fechado', motivo: 'criacao', em: em(1, 8, 0), porUid: 'u1', porNome: 'Dani' },
       ])
       return () => {}
     })
     renderPagina()
-    const bloco = screen.getByRole('region', { name: 'Voltas por quadra' })
-    expect(within(bloco).getAllByRole('heading', { name: 'Quadra A' })).toHaveLength(2)
-    expect(within(bloco).getAllByText('Volta 1')).toHaveLength(2)
-    expect(within(bloco).getByText('aberta por Maria S. em 26/10 às 10:00')).toBeInTheDocument()
-    expect(within(bloco).getByText('aberta por Ana P. em 24/10 às 09:05')).toBeInTheDocument()
+    const periodos = within(lista()).getAllByRole('listitem')
+    expect(periodos).toHaveLength(3)
+    expect(within(periodos[0]).getByText('Ficou aberto no mesmo dia')).toBeInTheDocument()
+    expect(within(periodos[0]).getByText(/fechou ao registrar a última casa/)).toBeInTheDocument()
+    expect(within(periodos[1]).getByText('Ficou aberto 9 dias')).toBeInTheDocument()
+    expect(within(periodos[2]).getByText('Cartão criado')).toBeInTheDocument()
   })
 
-  it('evento de rodada sem quadraId agrupa pelo rótulo', () => {
-    vi.mocked(observarEventos).mockImplementation((_id, cb) => {
-      cb([
-        { id: 'r2', tipo: 'rodada', motivo: 'rodada_encerrada', quadraRotulo: 'Quadra A', rodada: 1, em: em(25, 18, 30), porUid: 'u2', porNome: 'João P.' },
-        { id: 'r1', tipo: 'rodada', motivo: 'rodada_aberta', quadraRotulo: 'Quadra A', rodada: 1, em: em(24, 9, 5), porUid: 'u1', porNome: 'Maria S.' },
-      ])
-      return () => {}
-    })
-    renderPagina()
-    const bloco = screen.getByRole('region', { name: 'Voltas por quadra' })
-    expect(within(bloco).getAllByRole('heading', { name: 'Quadra A' })).toHaveLength(1)
-    expect(within(bloco).getAllByText('Volta 1')).toHaveLength(1)
-  })
-
-  it('não mistura duas volta 1 da mesma quadra', () => {
-    vi.mocked(observarEventos).mockImplementation((_id, cb) => {
-      cb([
-        { id: 'e4', tipo: 'rodada', motivo: 'rodada_encerrada', quadraId: 'q1', quadraRotulo: 'Quadra 1', rodada: 1, em: em(28, 18, 0), porUid: 'u2', porNome: 'Bia' },
-        { id: 'e3', tipo: 'rodada', motivo: 'rodada_aberta', quadraId: 'q1', quadraRotulo: 'Quadra 1', rodada: 1, em: em(27, 9, 0), porUid: 'u1', porNome: 'Ana' },
-        { id: 'e2', tipo: 'rodada', motivo: 'rodada_encerrada', quadraId: 'q1', quadraRotulo: 'Quadra 1', rodada: 1, em: em(20, 18, 0), porUid: 'u2', porNome: 'Caio' },
-        { id: 'e1', tipo: 'rodada', motivo: 'rodada_aberta', quadraId: 'q1', quadraRotulo: 'Quadra 1', rodada: 1, em: em(19, 9, 0), porUid: 'u1', porNome: 'Dani' },
-      ])
-      return () => {}
-    })
-    renderPagina()
-    const bloco = screen.getByRole('region', { name: 'Voltas por quadra' })
-    const itens = within(bloco).getAllByRole('listitem')
-    expect(itens).toHaveLength(2)
-    expect(within(itens[0]).getByText('Volta 1')).toBeInTheDocument()
-    expect(within(itens[0]).getByText('aberta por Ana em 27/10 às 09:00')).toBeInTheDocument()
-    expect(within(itens[0]).getByText('encerrada por Bia em 28/10 às 18:00')).toBeInTheDocument()
-    expect(within(itens[1]).getByText('aberta por Dani em 19/10 às 09:00')).toBeInTheDocument()
-    expect(within(itens[1]).getByText('encerrada por Caio em 20/10 às 18:00')).toBeInTheDocument()
-  })
-
-  it('volta 1 seguida de volta 2 sem encerramento mantém as duas', () => {
-    vi.mocked(observarEventos).mockImplementation((_id, cb) => {
-      cb([
-        { id: 'e2', tipo: 'rodada', motivo: 'rodada_aberta', quadraId: 'q1', quadraRotulo: 'Quadra 1', rodada: 2, em: em(25, 9, 0), porUid: 'u1', porNome: 'Ana' },
-        { id: 'e1', tipo: 'rodada', motivo: 'rodada_aberta', quadraId: 'q1', quadraRotulo: 'Quadra 1', rodada: 1, em: em(24, 9, 0), porUid: 'u1', porNome: 'Bia' },
-      ])
-      return () => {}
-    })
-    renderPagina()
-    const itens = within(screen.getByRole('region', { name: 'Voltas por quadra' })).getAllByRole('listitem')
-    expect(itens).toHaveLength(2)
-    expect(within(itens[0]).getByText('Volta 2')).toBeInTheDocument()
-    expect(within(itens[1]).getByText('Volta 1')).toBeInTheDocument()
-    expect(within(itens[1]).queryByText(/encerrada por/)).not.toBeInTheDocument()
-  })
-
-  it('mostra fechou e reiniciou o território', () => {
+  it('fechou e reiniciou o território aparece como motivo do fechamento', () => {
     vi.mocked(observarEventos).mockImplementation((_id, cb) => {
       cb([{ id: 'f', tipo: 'fechado', motivo: 'fechamento_reinicio', em: em(26, 10, 0), porUid: 'u1', porNome: 'Maria S.' }])
       return () => {}
     })
     renderPagina()
-    const item = within(screen.getByRole('list', { name: 'Eventos do cartão' })).getByRole('listitem')
+    const item = within(lista()).getByRole('listitem')
     expect(within(item).getByText('Fechado')).toBeInTheDocument()
-    expect(within(item).getByText('Maria S. fechou e reiniciou o território')).toBeInTheDocument()
-    expect(screen.queryByRole('region', { name: 'Voltas por quadra' })).not.toBeInTheDocument()
+    expect(within(item).getByText(/fechou ao reiniciar o território/)).toBeInTheDocument()
   })
 
   it('voltar leva à tela do cartão', async () => {
@@ -186,7 +135,7 @@ describe('HistoricoCartaoPage', () => {
     vi.mocked(observarEventos).mockImplementation((_id, cb) => { cb([]); return () => {} })
     renderPagina()
     expect(screen.getByText('Nenhum registro ainda')).toBeInTheDocument()
-    expect(screen.getByText('Este cartão ainda não foi fechado nem reaberto.')).toBeInTheDocument()
+    expect(screen.getByText('Este cartão ainda não foi aberto nem fechado.')).toBeInTheDocument()
   })
 
   it('edita a data e o nome de um registro', async () => {
@@ -217,7 +166,7 @@ describe('HistoricoCartaoPage', () => {
     const user = userEvent.setup()
     vi.mocked(excluirEvento).mockResolvedValue()
     renderPagina()
-    await user.click(screen.getAllByRole('button', { name: /^Excluir registro/ })[1])
+    await user.click(screen.getAllByRole('button', { name: /^Excluir registro/ })[2])
     expect(excluirEvento).not.toHaveBeenCalled()
     expect(screen.getByRole('heading', { name: 'Excluir este registro?' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Excluir registro' }))
