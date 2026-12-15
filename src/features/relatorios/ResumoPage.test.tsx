@@ -70,6 +70,12 @@ describe('ResumoPage', () => {
     expect(screen.getByText('Atualizado em 13/12 às 20:00')).toBeInTheDocument()
   })
 
+  it('o melhor horário vem em destaque e os outros em blocos menores', () => {
+    renderPagina()
+    expect(bloco('Melhor horário')).toHaveClass('destaque')
+    expect(bloco('Horário mais fraco')).not.toHaveClass('destaque')
+  })
+
   it('o período de 3 meses muda o total dos registros', async () => {
     renderPagina()
     expect(screen.getByRole('button', { name: '12 meses' })).toHaveAttribute('aria-pressed', 'true')

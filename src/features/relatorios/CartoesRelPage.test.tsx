@@ -30,18 +30,26 @@ describe('relatório por cartão', () => {
   it('lista do que menos atende ao que mais atende, com poucos dados e sem registros no fim', () => {
     abrir('/admin/relatorios/cartoes')
     expect(itens('Cartões do que menos atende ao que mais atende')).toEqual([
-      'Cartão 9 · Jardim20% · 2 de 10 atenderam',
-      'Cartão 7 · Centro50% · 10 de 20 atenderam',
-      'Cartão 11 · VilaPoucos dados · 0 de 3 atenderam',
-      'Cartão 15 · AltoSem registros',
+      '20%Cartão 9 · Jardim2 de 10 atenderamPrecisa de atenção',
+      '50%Cartão 7 · Centro10 de 20 atenderamMelhor: Sábado de manhã',
+      '–Cartão 11 · VilaPoucos dados · 0 de 3 atenderam',
+      '–Cartão 15 · AltoSem registros',
     ])
     expect(screen.getByRole('link', { name: /^Cartão 9/ })).toHaveAttribute('href', '/admin/relatorios/cartoes/c2')
+  })
+
+  it('cada cartão tem um anel com a porcentagem proporcional', () => {
+    abrir('/admin/relatorios/cartoes')
+    const anel = screen.getByRole('link', { name: /^Cartão 9/ }).querySelector('.rel-anel-valor')
+    expect(anel?.getAttribute('stroke-dasharray')?.split(' ').map(Number).map((n) => Math.round(n))).toEqual([23, 113])
   })
 
   it('o detalhe mostra cada quadra pelo rótulo e os horários só daquele cartão', () => {
     abrir('/admin/relatorios/cartoes/c1')
     expect(screen.getByRole('heading', { name: 'Cartão 7 · Centro' })).toBeInTheDocument()
     expect(itens('Quadras')).toEqual(['Quadra B20% · 2 de 10 atenderam', 'Quadra A80% · 8 de 10 atenderam'])
+    const barras = within(screen.getByRole('list', { name: 'Quadras' })).getAllByRole('listitem').map((i) => (i.querySelector('.rel-barra > i') as HTMLElement | null)?.style.width)
+    expect(barras).toEqual(['20%', '80%'])
     expect(screen.getByRole('link', { name: /^Melhor horário/ })).toHaveTextContent('Sábado de manhã')
     expect(screen.getByRole('link', { name: /^Melhor horário/ })).toHaveAttribute('href', '/admin/relatorios/horarios?cartao=c1')
     expect(screen.getByRole('link', { name: /^Horário mais fraco/ })).toHaveTextContent('Terça à tarde')

@@ -14,8 +14,8 @@ export default function ResumoPage() {
   const horario = melhorEPior(porHorario(rs))
   const cartao = melhorEPior(porCartao(rs))
   const POUCOS = 'Poucos dados'
-  const blocoHorario = (titulo: string, h: typeof horario.melhor) =>
-    <Bloco titulo={titulo} para="/admin/relatorios/horarios" valor={h ? nomeHorario(h.dia, h.turno) : POUCOS} detalhe={h && textoTaxa(h)} />
+  const blocoHorario = (titulo: string, h: typeof horario.melhor, destaque = false) =>
+    <Bloco destaque={destaque} titulo={titulo} para="/admin/relatorios/horarios" valor={h ? nomeHorario(h.dia, h.turno) : POUCOS} detalhe={h && textoTaxa(h)} />
   const blocoCartao = (titulo: string, c: typeof cartao.melhor) =>
     <Bloco titulo={titulo} para={c ? `/admin/relatorios/cartoes/${c.id}` : '/admin/relatorios/cartoes'} valor={c ? nomeCartao(cartoes, c.id) : POUCOS} detalhe={c && textoTaxa(c)} />
 
@@ -33,10 +33,10 @@ export default function ResumoPage() {
         {rs.length === 0 && <p className="rel-vazio">Nenhum registro neste período.</p>}
         <div className="rel-blocos">
           {rs.length > 0 && <>
-            {blocoHorario('Melhor horário', horario.melhor)}
-            {blocoHorario('Horário mais fraco', horario.pior)}
+            {blocoHorario('Melhor horário', horario.melhor, true)}
             {blocoCartao('Cartão que mais atende', cartao.melhor)}
             {blocoCartao('Cartão mais difícil', cartao.pior)}
+            {blocoHorario('Horário mais fraco', horario.pior)}
           </>}
           <Bloco titulo="Casas sem nenhuma conversa" para="/admin/relatorios/casas" valor={textoCasas(casasSemConversa(resumos, agora).nunca.length)} />
         </div>

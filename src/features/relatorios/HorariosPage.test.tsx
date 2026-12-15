@@ -43,6 +43,19 @@ describe('HorariosPage', () => {
     expect(terca).not.toHaveTextContent('%')
   })
 
+  it('uma frase diz quando rende mais e quando rende menos, sem eleger quem tem poucos dados', () => {
+    abrir('/admin/relatorios/horarios')
+    expect(screen.getByText('Rendem mais: Sábado de manhã. Rendem menos: Quarta à noite.')).toBeInTheDocument()
+  })
+
+  it('o mapa tem legenda e a lista mostra uma barra por horário com dados suficientes', () => {
+    abrir('/admin/relatorios/horarios')
+    expect(screen.getByText('menos')).toBeInTheDocument()
+    expect(screen.getByText('mais')).toBeInTheDocument()
+    const larguras = within(screen.getByRole('list', { name: 'Horários do melhor ao pior' })).getAllByRole('listitem').map((i) => (i.querySelector('.rel-barra > i') as HTMLElement | null)?.style.width)
+    expect(larguras).toEqual(['62%', '20%', undefined])
+  })
+
   it('a lista vai do melhor ao pior, com poucos dados no fim', () => {
     abrir('/admin/relatorios/horarios')
     expect(lista()).toEqual([

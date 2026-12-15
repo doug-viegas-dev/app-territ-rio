@@ -1,7 +1,6 @@
 import { ordenarPorTaxa, porCartao, registros } from '@/domain/relatorio'
-import ListaTaxas from './ListaTaxas'
+import ListaCartoes from './ListaCartoes'
 import SeletorPeriodo from './SeletorPeriodo'
-import { nomeCartao } from './textos'
 import { useContextoRelatorio } from './useRelatorio'
 
 export default function CartoesRelPage() {
@@ -13,6 +12,6 @@ export default function CartoesRelPage() {
     <h2 className="titulo-secao">Cartões</h2>
     <SeletorPeriodo periodo={periodo} onMudar={setPeriodo} />
     {rs.length === 0 && <p className="rel-vazio">Nenhum registro neste período.</p>}
-    <ListaTaxas nome="Cartões do que menos atende ao que mais atende" linhas={[...comRegistro, ...semRegistro].map((c) => ({ chave: c.id, titulo: nomeCartao(cartoes, c.id), taxa: c, para: `/admin/relatorios/cartoes/${c.id}` }))} />
+    <ListaCartoes nome="Cartões do que menos atende ao que mais atende" cartoes={cartoes} linhas={[...comRegistro, ...semRegistro]} registros={rs} />
   </>
 }
